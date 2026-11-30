@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.296.0
+  version: 1.311.3
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -7420,9 +7420,11 @@ paths:
         - Beneficiaries
       summary: Listar beneficiarios
       description: |-
-        Devuelve {% concept slug="beneficiaries" %}las cuentas beneficiarias guardadas{% /concept %} del usuario autenticado. La lista reúne los tres tipos de beneficiarios (CLABE, tarjeta y celular/DiMo).
+        Devuelve {% concept slug="beneficiaries" %}las cuentas beneficiarias guardadas{% /concept %} del usuario autenticado, paginada por servidor (`page`/`per_page`, con un máximo de 100), con `meta.pagination` indicando el total. La lista reúne los tres tipos de beneficiarios (CLABE, tarjeta y celular/DiMo).
 
         El parámetro `with_archived` es opcional y controla la visibilidad de las cuentas archivadas. `0`: solo activas; `1`: solo archivadas.
+
+        Los filtros `q`, `banks` y `date` se aplican en el servidor, no en el cliente.
 
         `GET /v1/beneficiaries/lookup` resuelve una cuenta concreta sin recorrer la lista.
 
@@ -7432,6 +7434,63 @@ paths:
         url: https://docs.veriko.mx/how-to/manage-beneficiaries
         description: Create, update, and export beneficiaries
       parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+          description: Filtro — Página que se pide, empezando en 1.
+          x-translations:
+            en:
+              description: Page requested, starting at 1.
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          example: 50
+          description: Filtro — Cuántos beneficiarios trae cada página (tope 100).
+          x-translations:
+            en:
+              description: How many beneficiaries each page carries (capped at 100).
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          example: Proveedor ABC
+          description: Filtro — Busca en el alias, el nombre del banco o el número de cuenta (con o sin separadores). No distingue mayúsculas; `%` y `_` se buscan tal cual.
+          x-translations:
+            en:
+              description: Searches the alias, the bank name, or the account number (with or without separators). Case-insensitive; `%` and `_` are matched literally.
+        - name: banks
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 40012,40002
+          description: Filtro — Claves de banco (SPEI/Banxico) separadas por coma; solo trae los beneficiarios de esos bancos. Las claves no admitidas se ignoran.
+          x-translations:
+            en:
+              description: Bank keys (SPEI/Banxico), comma-separated; only beneficiaries of those banks are returned. Unsupported keys are ignored.
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          example: '2026-04-01'
+          description: Filtro — Día de alta (`YYYY-MM-DD`). Una fecha imposible se ignora.
+          x-translations:
+            en:
+              description: Creation day (`YYYY-MM-DD`). An impossible date is ignored.
         - name: with_archived
           in: query
           required: false
@@ -7454,10 +7513,10 @@ paths:
               -H 'Authorization: Bearer veriko_••••'
       responses:
         '200':
-          description: Lista completa de cuentas beneficiarias del usuario según el filtro.
+          description: Página de cuentas beneficiarias del usuario según los filtros, con `meta.pagination`.
           x-translations:
             en:
-              description: Complete list of the user's beneficiary accounts per the filter.
+              description: Page of the user's beneficiary accounts per the filters, with `meta.pagination`.
           content:
             application/json:
               schema:
@@ -7494,6 +7553,11 @@ paths:
                       version: 1.47.0
                       api_version: v1
                       request_id: a1b2c3d4e5f6a7b8c9d0e1f2
+                      pagination:
+                        page: 1
+                        per_page: 50
+                        total: 2
+                        total_pages: 1
                 empty:
                   summary: Sin beneficiarios registrados
                   x-translations:
@@ -7505,10 +7569,44 @@ paths:
                       version: 1.47.0
                       api_version: v1
                       request_id: b2c3d4e5f6a77a6f5e4d3c2b
+                      pagination:
+                        page: 1
+                        per_page: 50
+                        total: 0
+                        total_pages: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          description: 'Un filtro llegó con un tipo no admitido (código `invalid_filter`): `q`, `banks` o `date` enviados como lista (por ejemplo, `q[]=`).'
+          x-translations:
+            en:
+              description: 'A filter arrived with an unsupported type (code `invalid_filter`): `q`, `banks`, or `date` sent as a list (for example, `q[]=`).'
+              examples:
+                invalid_filter:
+                  value:
+                    errors:
+                      - detail: A filter was repeated and accepts only one value.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_filter:
+                  summary: Filtro no válido
+                  x-translations:
+                    en:
+                      summary: Invalid filter
+                  value:
+                    errors:
+                      - status: '422'
+                        code: invalid_filter
+                        detail: Un filtro llegó repetido y solo admite un valor.
+                    meta:
+                      version: 1.247.1
+                      api_version: v1
+                      request_id: a1b2c3d4e5f6a7b8c9d0e1f2a3
         '429':
           $ref: '#/components/responses/RateLimited'
       x-related:
@@ -7521,7 +7619,7 @@ paths:
           summary: List beneficiaries
           description: |-
             Returns {% concept slug="beneficiaries" %}the beneficiary accounts saved{% /concept %} under the authenticated account,
-            unpaginated. The list gathers the three types the API recognises: CLABE,
+            paginated server-side (`page`/`per_page`, capped at 100), with `meta.pagination` carrying the total. The list gathers the three types the API recognises: CLABE,
             card, and phone (DiMo).
 
             The `with_archived` parameter governs archived-account visibility and
@@ -11088,6 +11186,9 @@ paths:
 
         El `secret` de firma no se expone aquí: sólo aparece una vez, en la respuesta de `POST /v1/webhooks` al dar de alta el endpoint.
 
+        Acepta `page` y `per_page` (paginación por servidor; `per_page` con tope
+        de 100) y `q` (búsqueda por URL o descripción del endpoint).
+
         {% callout type="info" %}
         **Probar endpoint y conexión:**\
         Para verificar que un endpoint webhook sigue alcanzable, `POST /v1/webhooks/{id}/test` envía una entrega sintética al receptor.
@@ -11097,6 +11198,40 @@ paths:
       externalDocs:
         url: https://docs.veriko.mx/how-to/set-up-webhooks
         description: Register, test, and monitor webhook deliveries
+      parameters:
+        - name: page
+          in: query
+          description: Filtro — Página que se pide, empezando en 1.
+          x-translations:
+            en:
+              description: Page requested, starting at 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: per_page
+          in: query
+          description: Filtro — Cuántos endpoints trae cada página.
+          x-translations:
+            en:
+              description: How many endpoints each page carries.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          example: 50
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          example: webhook.example.com
+          description: Filtro — Busca en la URL y la descripción del endpoint. No distingue mayúsculas; `%` y `_` se buscan tal cual. Más de 100 caracteres se recortan.
+          x-translations:
+            en:
+              description: Searches the endpoint's URL and description. Case-insensitive; `%` and `_` are matched literally. Anything past 100 characters is cut.
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -11120,6 +11255,24 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/WebhookEndpoint'
+                      meta:
+                        type: object
+                        properties:
+                          pagination:
+                            type: object
+                            properties:
+                              page:
+                                type: integer
+                                example: 1
+                              per_page:
+                                type: integer
+                                example: 50
+                              total:
+                                type: integer
+                                example: 3
+                              total_pages:
+                                type: integer
+                                example: 1
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -11138,6 +11291,9 @@ paths:
 
             The signing `secret` is not exposed here: it appears only once, in the
             `POST /v1/webhooks` response when the endpoint is created.
+
+            It takes `page` and `per_page` (server-side pagination; `per_page` caps
+            at 100) and `q` (search by the endpoint's URL or description).
 
             {% callout type="info" %}
             **Testing the endpoint and the connection:**\
@@ -16544,6 +16700,14 @@ paths:
         anual, donde la cuota se reinicia cada mes y `resets_at` marca el fin del
         mes en curso. Los planes disponibles se consultan con
         [`GET /v1/plans`](/es/v1/plans/list-plans).
+
+        Verificación de la sesión de Checkout (R-U1): con `?session_id=cs_…`,
+        `meta.checkout_session` dice si el espejo ya refleja ESTA compra
+        (`verified: true` solo cuando el intento es de esta cuenta y está
+        `completed` por webhook, y la suscripción activa es de Stripe, vigente y
+        del mismo plan). Sin verificación no hay confirmación de pago: la página
+        de éxito (`/billing/success`) muestra el error en vez de un «Pago
+        recibido» genérico.
       operationId: billingGetSubscription
       x-translations:
         en:
@@ -16564,6 +16728,25 @@ paths:
             `current_period_end` except on an annual plan, where quota resets every
             month and `resets_at` marks the end of the current month. Available
             plans are returned by [`GET /v1/plans`](/en/v1/plans/list-plans).
+
+            Checkout Session verification (R-U1): with `?session_id=cs_…`,
+            `meta.checkout_session` tells whether the mirror already reflects
+            THIS purchase (`verified: true` only when the attempt belongs to this
+            account and is `completed` via webhook, and the active subscription
+            is from Stripe, current, and on the same plan). Without verification
+            there is no payment confirmation: the success page (`/billing/success`)
+            shows an error instead of a generic «Payment received».
+      parameters:
+        - name: session_id
+          in: query
+          description: Sesión de Stripe Checkout (`cs_live_…` o `cs_test_…`) cuya compra se quiere verificar contra el espejo. Solo añade `meta.checkout_session`; sin él la respuesta es la de siempre.
+          x-translations:
+            en:
+              description: Stripe Checkout Session (`cs_live_…` or `cs_test_…`) whose purchase should be verified against the mirror. It only adds `meta.checkout_session`; without it the response is unchanged.
+          schema:
+            type: string
+            pattern: ^cs_(live|test)_[A-Za-z0-9]+$
+          example: cs_test_a1B2c3D4e5F6g7H8i9J0kL
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -18767,6 +18950,41 @@ components:
               - legal_accepted_unavailable
           example:
             - subscription_unavailable
+    PagePagination:
+      type: object
+      description: 'Paginación por número de página: qué página se está viendo, cuántos elementos trae cada una, cuántos hay en total y cuántas páginas salen de esa cuenta.'
+      x-translations:
+        en:
+          description: 'Page-number pagination: which page is being seen, how many items each carries, how many there are in total, and how many pages that adds up to.'
+      properties:
+        page:
+          type: integer
+          description: Página devuelta, empezando en `1`.
+          x-translations:
+            en:
+              description: Returned page, starting at `1`.
+          example: 1
+        per_page:
+          type: integer
+          description: Cantidad de registros devueltos por página.
+          x-translations:
+            en:
+              description: Number of records returned per page.
+          example: 50
+        total:
+          type: integer
+          description: Cantidad de registros que coinciden con los filtros.
+          x-translations:
+            en:
+              description: Number of records matching the filters.
+          example: 128
+        total_pages:
+          type: integer
+          description: Cantidad de páginas disponibles con el `per_page` actual.
+          x-translations:
+            en:
+              description: Number of available pages for the current `per_page`.
+          example: 3
     RetryPolicy:
       type: object
       description: 'Política de reintentos de una validación: activación, límite, intervalo y resultados elegibles.'
@@ -20850,6 +21068,15 @@ components:
               x-translations:
                 en:
                   description: Verdict reported by Banxico.
+            error_code:
+              type:
+                - string
+                - 'null'
+              description: 'Código del fallo que cerró la validación (`captcha`, `rate_limit_exhausted`, `preflight_failed`, …). `null` cuando la validación no cerró en error o el motivo no quedó registrado. La lista lo usa para distinguir una falla temporal de un error de cliente: captcha y rate-limit siguen como «Falla temporal»; el resto de códigos se pintan como «Datos por corregir».'
+              x-translations:
+                en:
+                  description: 'Code of the failure that closed the validation (`captcha`, `rate_limit_exhausted`, `preflight_failed`, …). `null` when the validation did not close in error or no cause was recorded. The list uses it to tell a temporary failure apart from a client error: captcha and rate-limit stay as "Temporary failure"; any other code renders as "Needs correction".'
+              example: preflight_failed
             validation_type:
               type: string
               enum:
@@ -22254,10 +22481,10 @@ components:
                       description: Date and time, in ISO 8601 UTC, of creation.
     ListBeneficiariesResponse:
       type: object
-      description: 'Respuesta de `GET /v1/beneficiaries`: las cuentas beneficiarias del usuario autenticado, en un arreglo plano y sin paginar. El parámetro `?with_archived` decide cuáles entran.'
+      description: 'Respuesta de `GET /v1/beneficiaries`: las cuentas beneficiarias del usuario autenticado, en una página (`page`/`per_page`, tope 100) con `meta.pagination`. Los parámetros `?q`, `?banks`, `?date` y `?with_archived` deciden cuáles entran.'
       x-translations:
         en:
-          description: 'Response for `GET /v1/beneficiaries`: the authenticated user’s beneficiary accounts, as a flat array with no pagination. The `?with_archived` parameter decides which ones are included.'
+          description: 'Response for `GET /v1/beneficiaries`: the authenticated user’s beneficiary accounts, as one page (`page`/`per_page`, capped at 100) with `meta.pagination`. The `?q`, `?banks`, `?date`, and `?with_archived` parameters decide which ones are included.'
       allOf:
         - $ref: '#/components/schemas/SuccessEnvelope'
         - type: object
@@ -22270,19 +22497,21 @@ components:
           properties:
             meta:
               type: object
-              description: Metadatos de la respuesta y cupo del plan activo.
+              description: Metadatos de la respuesta, cupo del plan activo y paginación.
               x-translations:
                 en:
-                  description: Response metadata and active-plan allowance.
+                  description: Response metadata, active-plan allowance, and pagination.
               properties:
                 plan_cap:
                   $ref: '#/components/schemas/BeneficiaryCapacity'
+                pagination:
+                  $ref: '#/components/schemas/PagePagination'
             data:
               type: array
-              description: Lista plana de beneficiarios del usuario.
+              description: Página de beneficiarios del usuario.
               x-translations:
                 en:
-                  description: Flat list of the user's beneficiaries.
+                  description: Page of the user's beneficiaries.
               items:
                 $ref: '#/components/schemas/Beneficiary'
     CreateBeneficiaryRequest:
@@ -27099,6 +27328,49 @@ components:
                       description: '`true` because, if there is no active subscription, the server assigns the default plan before responding.'
                 quota:
                   $ref: '#/components/schemas/BillingSubscriptionQuotaMeta'
+                checkout_session:
+                  type: object
+                  description: Verificación de la sesión de Checkout (R-U1). Solo presente cuando la petición trae `?session_id=`. `verified` es `true` solo cuando el intento es de esta cuenta y está `completed` por webhook, y la suscripción activa es de Stripe, vigente y del mismo plan que el intento.
+                  x-translations:
+                    en:
+                      description: Checkout Session verification (R-U1). Only present when the request carries `?session_id=`. `verified` is `true` only when the attempt belongs to this account and is `completed` via webhook, and the active subscription is from Stripe, current, and on the same plan as the attempt.
+                  properties:
+                    session_id:
+                      type: string
+                      description: La sesión verificada, tal como llegó en la petición.
+                      example: cs_test_a1B2c3D4e5F6g7H8i9J0kL
+                      x-translations:
+                        en:
+                          description: The verified session, as received in the request.
+                    status:
+                      type: string
+                      enum:
+                        - completed
+                        - open
+                        - expired
+                        - unknown
+                        - invalid
+                      description: 'Estado del intento de pago: `completed` (pago confirmado por webhook), `open` (aún sin confirmar), `expired` (sesión caducada sin pago), `unknown` (la sesión no es de esta cuenta o no existe), `invalid` (el formato no es el de una sesión de Checkout).'
+                      example: completed
+                      x-translations:
+                        en:
+                          description: 'Payment attempt state: `completed` (payment confirmed by webhook), `open` (not yet confirmed), `expired` (session expired unpaid), `unknown` (the session is not this account''s or does not exist), `invalid` (not a Checkout Session format).'
+                    plan_slug:
+                      type:
+                        - string
+                        - 'null'
+                      description: Plan del intento de pago (`null` cuando el intento no lo guardó; entonces la verificación solo exige fuente y estado).
+                      example: personal
+                      x-translations:
+                        en:
+                          description: Plan of the payment attempt (`null` when the attempt did not store one; verification then only requires source and state).
+                    verified:
+                      type: boolean
+                      description: '`true` solo cuando la suscripción activa ya refleja ESTA compra.'
+                      example: true
+                      x-translations:
+                        en:
+                          description: '`true` only when the active subscription already reflects THIS purchase.'
     WebhookValidationEventAttributes:
       type: object
       required:
