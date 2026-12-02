@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.311.3
+  version: 1.332.0
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -139,6 +139,8 @@ paths:
 
         {% /callout %}
       operationId: myProfile
+      parameters:
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -1760,10 +1762,10 @@ paths:
                       api_version: v1
                       request_id: a43fb211c7cc
         '429':
-          description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos) o cuota del plan agotada (`quota_exceeded`: espera al siguiente periodo o cambia de plan).'
+          description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos) o cuota del plan agotada (`quota_exceeded`: espera al siguiente periodo o cambia de plan). Cuando la cuenta sigue en el plan de invitado sin reclamar, la respuesta lleva en `meta` `plan_unclaimed: true` y `plan_slug`.'
           x-translations:
             en:
-              description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds) or plan quota used up (`quota_exceeded`: wait for the next period or change plans).'
+              description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds) or plan quota used up (`quota_exceeded`: wait for the next period or change plans). When the account is still on the unclaimed guest plan, the response carries `plan_unclaimed: true` and `plan_slug` in `meta`.'
               examples:
                 quota_exceeded:
                   value:
@@ -1822,6 +1824,20 @@ paths:
                               en:
                                 description: Seconds to wait before retrying. It is the same value as the `Retry-After` header, for clients that do not read HTTP headers.
                             example: 45
+                          plan_unclaimed:
+                            type: boolean
+                            description: '`true` cuando la cuenta sigue en el plan de invitado sin reclamar y la cuota agotada es la de la prueba. Sólo aparece en el `429` con `quota_exceeded`.'
+                            x-translations:
+                              en:
+                                description: '`true` when the account is still on the unclaimed guest plan and the exhausted quota is the trial one. Only present on the `429` with `quota_exceeded`.'
+                            example: true
+                          plan_slug:
+                            type: string
+                            description: Slug del plan de la cuenta. Sólo aparece junto a `plan_unclaimed` en el `429` con `quota_exceeded`.
+                            x-translations:
+                              en:
+                                description: Account plan slug. Only present alongside `plan_unclaimed` on the `429` with `quota_exceeded`.
+                            example: guest
               examples:
                 quota_exceeded:
                   summary: Cuota del plan agotada
@@ -3000,10 +3016,10 @@ paths:
                       api_version: v1
                       request_id: ad81818cc0c7
         '429':
-          description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos) o cuota del plan agotada (`quota_exceeded`: espera al siguiente periodo o cambia de plan).'
+          description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos) o cuota del plan agotada (`quota_exceeded`: espera al siguiente periodo o cambia de plan). Cuando la cuenta sigue en el plan de invitado sin reclamar, la respuesta lleva en `meta` `plan_unclaimed: true` y `plan_slug`.'
           x-translations:
             en:
-              description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds) or plan quota used up (`quota_exceeded`: wait for the next period or change plans).'
+              description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds) or plan quota used up (`quota_exceeded`: wait for the next period or change plans). When the account is still on the unclaimed guest plan, the response carries `plan_unclaimed: true` and `plan_slug` in `meta`.'
               examples:
                 quota_exceeded:
                   value:
@@ -3062,6 +3078,20 @@ paths:
                               en:
                                 description: Seconds to wait before retrying. It is the same value as the `Retry-After` header, for clients that do not read HTTP headers.
                             example: 45
+                          plan_unclaimed:
+                            type: boolean
+                            description: '`true` cuando la cuenta sigue en el plan de invitado sin reclamar y la cuota agotada es la de la prueba. Sólo aparece en el `429` con `quota_exceeded`.'
+                            x-translations:
+                              en:
+                                description: '`true` when the account is still on the unclaimed guest plan and the exhausted quota is the trial one. Only present on the `429` with `quota_exceeded`.'
+                            example: true
+                          plan_slug:
+                            type: string
+                            description: Slug del plan de la cuenta. Sólo aparece junto a `plan_unclaimed` en el `429` con `quota_exceeded`.
+                            x-translations:
+                              en:
+                                description: Account plan slug. Only present alongside `plan_unclaimed` on the `429` with `quota_exceeded`.
+                            example: guest
               examples:
                 quota_exceeded:
                   summary: Cuota del plan agotada
@@ -4239,6 +4269,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ValidationId'
         - $ref: '#/components/parameters/IfNoneMatchHeader'
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -4628,6 +4659,7 @@ paths:
           x-translations:
             en:
               description: 'Certificate format: `xml` (default) or `pdf`.'
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -4967,6 +4999,7 @@ paths:
         description: Browse and manage validation records
       parameters:
         - $ref: '#/components/parameters/ValidationId'
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -5137,6 +5170,7 @@ paths:
         description: Browse and manage validation records
       parameters:
         - $ref: '#/components/parameters/ValidationId'
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -7645,6 +7679,8 @@ paths:
         - Tarjeta (16 dígitos): `bank_code` es opcional, se deriva del BIN.
         - Celular/DiMo (10 dígitos): `bank_code` es **obligatorio** en el cuerpo, ya que el número por sí solo no identifica a la institución bancaria.
 
+        El banco resuelto tiene que ser un participante SPEI de Banxico: una tarjeta cuyo BIN no está en el directorio, no trae código o trae uno que ya no es vigente responde 422 con `bank_not_in_spei_catalog`.
+
         Si la cuenta a registrar no existe previamente, se registra y responde con un estado HTTP `201`.
 
         Si se intenta registrar una cuenta activa, responde con un estado HTTP `422` (con `beneficiary_already_registered` en el cuerpo).
@@ -7830,10 +7866,10 @@ paths:
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '422':
-          description: La cuenta no pasó la validación, o el alta chocó con un tope. Los códigos posibles son `account_number_required`, `account_number_invalid_type`, `label_invalid_type`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `max_length_exceeded`, `beneficiary_already_registered` y `plan_cap_exceeded`. `account_number_invalid_type` y `label_invalid_type` aparecen cuando el campo llega con un tipo distinto de cadena de texto. Todo error de campo trae `source.pointer`.
+          description: La cuenta no pasó la validación, o el alta chocó con un tope. Los códigos posibles son `account_number_required`, `account_number_invalid_type`, `label_invalid_type`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `bank_not_in_spei_catalog`, `max_length_exceeded`, `beneficiary_already_registered` y `plan_cap_exceeded`. `account_number_invalid_type` y `label_invalid_type` aparecen cuando el campo llega con un tipo distinto de cadena de texto. Todo error de campo trae `source.pointer`.
           x-translations:
             en:
-              description: The account failed validation, or the request hit a cap. The possible codes are `account_number_required`, `account_number_invalid_type`, `label_invalid_type`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `max_length_exceeded`, `beneficiary_already_registered` and `plan_cap_exceeded`. `account_number_invalid_type` and `label_invalid_type` fire when the field arrives as a type other than a string. Every field-level error carries `source.pointer`.
+              description: The account failed validation, or the request hit a cap. The possible codes are `account_number_required`, `account_number_invalid_type`, `label_invalid_type`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `bank_not_in_spei_catalog`, `max_length_exceeded`, `beneficiary_already_registered` and `plan_cap_exceeded`. `account_number_invalid_type` and `label_invalid_type` fire when the field arrives as a type other than a string. Every field-level error carries `source.pointer`.
               examples:
                 phone_missing_bank_code:
                   value:
@@ -7867,6 +7903,10 @@ paths:
                   value:
                     errors:
                       - detail: The bank code 999 is not valid.
+                bank_not_in_spei_catalog:
+                  value:
+                    errors:
+                      - detail: We couldn't confirm that this account's bank is an SPEI participant.
                 validation_error:
                   value:
                     errors:
@@ -7996,6 +8036,22 @@ paths:
                       version: 1.193.0
                       api_version: v1
                       request_id: a2f0f5ac9363
+                bank_not_in_spei_catalog:
+                  summary: Tarjeta de BIN desconocido
+                  x-translations:
+                    en:
+                      summary: Card with unknown BIN
+                  value:
+                    errors:
+                      - status: '422'
+                        code: bank_not_in_spei_catalog
+                        detail: No pudimos confirmar que el banco de esta cuenta participe en SPEI.
+                        source:
+                          pointer: /data/attributes/account_number
+                    meta:
+                      version: 1.193.0
+                      api_version: v1
+                      request_id: c3d4e5f6a7b8c9d0
                 validation_error:
                   summary: Datos de la petición no válidos
                   x-translations:
@@ -8064,6 +8120,8 @@ paths:
         Un cuerpo sin ningún campo editable responde con un estado HTTP `422` (con `no_valid_fields` en el cuerpo).
 
         Si el `account_number` nuevo ya está registrado para la misma cuenta de usuario, activo o archivado, responde con un estado HTTP `422` (con `beneficiary_already_registered` en el cuerpo) y el beneficiario no cambia.
+
+        Cambiar la cuenta a una tarjeta cuyo BIN no está en el directorio, no trae código o trae uno que ya no es vigente responde con un estado HTTP `422` (con `bank_not_in_spei_catalog` en el cuerpo): el banco resuelto tiene que ser un participante SPEI.
       operationId: updateBeneficiary
       externalDocs:
         url: https://docs.veriko.mx/how-to/manage-beneficiaries
@@ -8233,10 +8291,10 @@ paths:
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '422':
-          description: El cuerpo no pasó la validación. Los códigos posibles son `no_valid_fields`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `max_length_exceeded`, `beneficiary_already_registered`, `account_number_invalid_type` y `label_invalid_type`. Las dos últimas aparecen cuando `account_number` o `label` llegan con un tipo distinto de cadena de texto (por ejemplo, un número o un arreglo). Todo error de campo trae `source.pointer`.
+          description: El cuerpo no pasó la validación. Los códigos posibles son `no_valid_fields`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `bank_not_in_spei_catalog`, `max_length_exceeded`, `beneficiary_already_registered`, `account_number_invalid_type` y `label_invalid_type`. Las dos últimas aparecen cuando `account_number` o `label` llegan con un tipo distinto de cadena de texto (por ejemplo, un número o un arreglo). Todo error de campo trae `source.pointer`.
           x-translations:
             en:
-              description: The body failed validation. Possible codes are `no_valid_fields`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `max_length_exceeded`, `beneficiary_already_registered`, `account_number_invalid_type`, and `label_invalid_type`. The last two fire when `account_number` or `label` arrive as a type other than a string (a number or an array, for instance). Every field-level error carries `source.pointer`.
+              description: The body failed validation. Possible codes are `no_valid_fields`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `bank_not_in_spei_catalog`, `max_length_exceeded`, `beneficiary_already_registered`, `account_number_invalid_type`, and `label_invalid_type`. The last two fire when `account_number` or `label` arrive as a type other than a string (a number or an array, for instance). Every field-level error carries `source.pointer`.
               examples:
                 no_fields:
                   value:
@@ -8254,6 +8312,10 @@ paths:
                   value:
                     errors:
                       - detail: The bank code 999 is not valid.
+                bank_not_in_spei_catalog:
+                  value:
+                    errors:
+                      - detail: We couldn't confirm that this account's bank is an SPEI participant.
                 plan_cap_exceeded:
                   value:
                     errors:
@@ -8325,6 +8387,22 @@ paths:
                       version: 1.193.0
                       api_version: v1
                       request_id: a137e73272d8
+                bank_not_in_spei_catalog:
+                  summary: Tarjeta de BIN desconocido
+                  x-translations:
+                    en:
+                      summary: Card with unknown BIN
+                  value:
+                    errors:
+                      - status: '422'
+                        code: bank_not_in_spei_catalog
+                        detail: No pudimos confirmar que el banco de esta cuenta participe en SPEI.
+                        source:
+                          pointer: /data/attributes/account_number
+                    meta:
+                      version: 1.193.0
+                      api_version: v1
+                      request_id: d4e5f6a7b8c9d0e1
                 plan_cap_exceeded:
                   summary: Límite del plan superado
                   x-translations:
@@ -8379,6 +8457,11 @@ paths:
             account, active or archived, it responds with HTTP status `422`, with
             `beneficiary_already_registered` in the body, and the beneficiary does
             not change.
+
+            Changing the account to a card whose BIN is not in the directory,
+            carries no code, or carries one that is no longer current responds
+            with HTTP status `422`, with `bank_not_in_spei_catalog` in the body:
+            the resolved bank must be a SPEI participant.
       security:
         - ApiKeyAuth: []
     delete:
@@ -9438,12 +9521,12 @@ paths:
           example:
             - valid
             - correctable
-          description: 'Qué filas incluir, según cómo quedaron al leer el archivo — `valid`: Se persiste tal cual; `correctable`: Tiene un problema que la plataforma sabe arreglar sola; `fatal`: No se puede aprovechar y se descarta. `duplicate_account` y `duplicate_alias` son filas que chocan con un beneficiario que ya existe (por número o por nombre); por número se descarta y por nombre se guarda igual. Sin este filtro se devuelven todas.'
+          description: 'Qué filas incluir, según cómo quedaron al leer el archivo — `valid`: Se persiste tal cual; `correctable`: Tiene un problema que la plataforma sabe arreglar sola; `fatal`: No se puede aprovechar y se descarta. `duplicate_account` y `duplicate_alias` son filas que chocan con un beneficiario que ya existe (por número o por nombre); por número se descarta y por nombre se guarda igual. Sin este filtro se devuelven todas. El servidor lee el parámetro como array: la forma que funciona es la repetida `buckets[]=x` (p. ej. `?buckets[]=valid&buckets[]=fatal`); una lista separada por comas (`buckets=a,b`) se ignora y devuelve todas las filas.'
           x-translations:
             en:
               description: |-
                 Which rows to include, based on how they came out of the file.
-                `valid` goes in as-is. `correctable` has a problem the platform can fix on its own — a bank inferred from the account number, say — and goes in too. `fatal` cannot be used and is dropped. `duplicate_account` and `duplicate_alias` clash with an existing beneficiary, by number or by name; the first is dropped and the second is kept anyway.
+                `valid` goes in as-is. `correctable` has a problem the platform can fix on its own — a bank inferred from the account number, say — and goes in too. `fatal` cannot be used and is dropped. `duplicate_account` and `duplicate_alias` clash with an existing beneficiary, by number or by name; the first is dropped and the second is kept anyway. The server reads the parameter as an array: the working form is the repeated `buckets[]=x` (e.g. `?buckets[]=valid&buckets[]=fatal`); a comma-separated list (`buckets=a,b`) is ignored and returns all rows.
                 Without this filter every row comes back.
         - name: page
           in: query
@@ -10568,6 +10651,8 @@ paths:
       externalDocs:
         url: https://docs.veriko.mx/how-to/configure-retry-policy
         description: Set account-level default política de reintentos
+      parameters:
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -18361,6 +18446,14 @@ components:
               x-translations:
                 en:
                   description: 'Unique request identifier, 24 hexadecimal characters. Keep it and quote it when you contact support: it locates the request.'
+            'n':
+              type: integer
+              minimum: 0
+              description: 'Intentos restantes para verificar el código. Sólo aparece en el `400` con `otp_invalid_code`: el `detail` lleva el mismo conteo en texto; este campo es su valor legible por máquina.'
+              example: 3
+              x-translations:
+                en:
+                  description: 'Remaining attempts to verify the code. Only present on the `400` with `otp_invalid_code`: the `detail` carries the same count in prose; this field is its machine-readable value.'
             datetime:
               $ref: '#/components/schemas/DatetimeMeta'
             field_names_notice:
@@ -18377,6 +18470,27 @@ components:
                 en:
                   description: |
                     Identifier of the validation that was created before failing. Only present on `POST /v1/validate` and `POST /v1/validate-ocr` errors when the validation was already recorded with status `failed` or `error`; fetch it with `GET /v1/validations/{id}` to see the reason and what was read.
+            open_import_id:
+              type: string
+              description: 'Identificador del trabajo de importación abierto. Sólo aparece en el `422` con `import_already_in_flight` de `POST /v1/validations/imports`: la cuenta ya tiene un trabajo en curso y este es su id; la app lo usa para llevar a la persona a confirmarlo o cancelarlo.'
+              example: '42'
+              x-translations:
+                en:
+                  description: 'ID of the open import job. Only present on the `422` with `import_already_in_flight` from `POST /v1/validations/imports`: the account already has a job in progress and this is its id; the app uses it to take the user to confirm or cancel it.'
+            plan_unclaimed:
+              type: boolean
+              description: '`true` cuando la cuenta sigue en el plan de invitado sin reclamar y la cuota agotada es la de la prueba. Sólo aparece en el `429` con `quota_exceeded` de `POST /v1/validate` y `POST /v1/validate-ocr`: en ese caso no basta esperar al siguiente periodo, hay que reclamar el plan gratuito.'
+              example: true
+              x-translations:
+                en:
+                  description: '`true` when the account is still on the unclaimed guest plan and the exhausted quota is the trial one. Only present on the `429` with `quota_exceeded` from `POST /v1/validate` and `POST /v1/validate-ocr`: waiting for the next period is not enough, the free plan must be claimed.'
+            plan_slug:
+              type: string
+              description: Slug del plan de la cuenta. Sólo aparece junto a `plan_unclaimed` en el `429` con `quota_exceeded` de `POST /v1/validate` y `POST /v1/validate-ocr`.
+              example: guest
+              x-translations:
+                en:
+                  description: Account plan slug. Only present alongside `plan_unclaimed` on the `429` with `quota_exceeded` from `POST /v1/validate` and `POST /v1/validate-ocr`.
     RetryAfterError:
       description: |
         Cuerpo de error de una respuesta que pide esperar antes de reintentar (429 y 503): el envoltorio estándar de error más `meta.retry_after`, los segundos a esperar, con el mismo valor que la cabecera `Retry-After`. Punto único donde se declara `retry_after`: las rutas no lo copian.
@@ -18441,6 +18555,14 @@ components:
               x-translations:
                 en:
                   description: 'Unique request identifier, 24 hexadecimal characters. Keep it and quote it when you contact support: it locates the request.'
+            'n':
+              type: integer
+              minimum: 0
+              description: 'Intentos restantes para verificar el código. Sólo aparece en el `400` con `otp_invalid_code`: el `detail` lleva el mismo conteo en texto; este campo es su valor legible por máquina.'
+              example: 3
+              x-translations:
+                en:
+                  description: 'Remaining attempts to verify the code. Only present on the `400` with `otp_invalid_code`: the `detail` carries the same count in prose; this field is its machine-readable value.'
       required:
         - errors
     SuccessEnvelope:
@@ -19055,11 +19177,11 @@ components:
             - required:
                 - candidate_accounts
       description: |
-        Cuerpo de `POST /v1/validate` para una validación manual SPEI; exige `tracking_key` o `numeric_reference`, y una sola de las dos formas de indicar la cuenta: `beneficiary_account` o `candidate_accounts`. `send_date` es condicionalmente opcional: si falta o no es utilizable, el servicio prueba fechas candidatas (reintentos de fecha, RN-VALID-013).
+        Cuerpo de `POST /v1/validate` para una validación manual SPEI; exige `tracking_key` o `numeric_reference`, y una sola de las dos formas de indicar la cuenta: `beneficiary_account` o `candidate_accounts`. `send_date` es condicionalmente opcional: si falta o no es utilizable, el servicio prueba fechas candidatas (reintentos de fecha, RN-VALID-013). Acepta envoltorio JSON:API `{ data: { attributes: {...} } }` o un objeto plano.
       x-translations:
         en:
           description: |
-            Body for `POST /v1/validate` for a manual SPEI validation; requires `tracking_key` or `numeric_reference`, and exactly one of the two ways to give the account: `beneficiary_account` or `candidate_accounts`. `send_date` is conditionally optional: when missing or unusable, the service tries candidate dates (date retries, RN-VALID-013).
+            Body for `POST /v1/validate` for a manual SPEI validation; requires `tracking_key` or `numeric_reference`, and exactly one of the two ways to give the account: `beneficiary_account` or `candidate_accounts`. `send_date` is conditionally optional: when missing or unusable, the service tries candidate dates (date retries, RN-VALID-013). Accepts the JSON:API envelope `{ data: { attributes: {...} } }` or a flat object.
       properties:
         send_date:
           type: string
@@ -20721,11 +20843,11 @@ components:
           - beneficiary_account
           - candidate_accounts
       description: |
-        Cuerpo de `POST /v1/validate-ocr` con el comprobante en `image` o `image_url`; exige al menos uno de ambos campos. `beneficiary_account` y `candidate_accounts` no pueden ir juntas.
+        Cuerpo de `POST /v1/validate-ocr` con el comprobante en `image` o `image_url`; exige al menos uno de ambos campos. `beneficiary_account` y `candidate_accounts` no pueden ir juntas. Acepta envoltorio JSON:API `{ data: { attributes: {...} } }` o un objeto plano.
       x-translations:
         en:
           description: |
-            Body for `POST /v1/validate-ocr` with the receipt in `image` or `image_url`; requires at least one of the two fields. `beneficiary_account` and `candidate_accounts` cannot be sent together.
+            Body for `POST /v1/validate-ocr` with the receipt in `image` or `image_url`; requires at least one of the two fields. `beneficiary_account` and `candidate_accounts` cannot be sent together. Accepts the JSON:API envelope `{ data: { attributes: {...} } }` or a flat object.
       properties:
         image:
           type: string
@@ -21480,10 +21602,10 @@ components:
                 Identifier of the outbound route used to query Banxico.
     UpdateValidationRetryPolicyRequest:
       type: object
-      description: Cuerpo de `PUT /v1/validations/{id}/retry-policy`.
+      description: 'Cuerpo de `PUT /v1/validations/{id}/retry-policy`. Acepta envoltorio JSON:API `{ data: { attributes: {...} } }` o un objeto plano.'
       x-translations:
         en:
-          description: Body of `PUT /v1/validations/{id}/retry-policy`.
+          description: 'Body of `PUT /v1/validations/{id}/retry-policy`. Accepts the JSON:API envelope `{ data: { attributes: {...} } }` or a flat object.'
       required:
         - retry_policy
       properties:
@@ -22439,18 +22561,18 @@ components:
                   type: string
                   pattern: ^(\d{5})?$
                   maxLength: 5
-                  description: 'Código SPEI (5 dígitos) del banco resuelto. Es la cadena vacía (`""`) cuando la cuenta no tiene un banco conocido: una tarjeta cuyo BIN no está en el directorio. En ese caso `bank_name` trae un texto de relleno en el idioma de la petición.'
+                  description: 'Código SPEI (5 dígitos) del banco resuelto. En las altas nuevas siempre es un participante vigente: una tarjeta de BIN desconocido, sin código o con código huérfano no se da de alta (422 `bank_not_in_spei_catalog`). La cadena vacía (`""`) queda sólo en las filas viejas que ya la tenían; en ese caso `bank_name` trae un texto de relleno en el idioma de la petición.'
                   example: '40012'
                   x-translations:
                     en:
-                      description: 'SPEI code (5 digits) of the resolved bank. It is the empty string (`""`) when the account has no known bank: a card whose BIN is not in the directory. In that case `bank_name` carries a placeholder text in the language of the request.'
+                      description: 'SPEI code (5 digits) of the resolved bank. New signups always carry a current participant: a card with an unknown BIN, no code, or an orphaned code is not registered (422 `bank_not_in_spei_catalog`). The empty string (`""`) remains only on legacy rows that already had it; in that case `bank_name` carries a placeholder text in the language of the request.'
                 bank_name:
                   type: string
-                  description: Nombre oficial del banco, resuelto a partir de su `bank_code`. Con un `bank_code` vacío es un texto de relleno («BIN no reconocido (411111)»), que se traduce al idioma de la petición.
+                  description: Nombre oficial del banco, resuelto a partir de su `bank_code`. Con un `bank_code` vacío (sólo en filas viejas) es un texto de relleno («BIN no reconocido (411111)»), que se traduce al idioma de la petición.
                   example: BBVA MEXICO
                   x-translations:
                     en:
-                      description: Official name of the bank, resolved from its `bank_code`. With an empty `bank_code` it is a placeholder text ("Unrecognized BIN (411111)"), translated into the language of the request.
+                      description: Official name of the bank, resolved from its `bank_code`. With an empty `bank_code` (legacy rows only) it is a placeholder text ("Unrecognized BIN (411111)"), translated into the language of the request.
                 label:
                   type:
                     - string
@@ -28738,6 +28860,18 @@ components:
         en:
           description: |
             Optional client-generated key (Stripe-style) that guarantees the request is processed **exactly once** within a 24-hour TTL. The scope is `(user_id, endpoint, key)`. Retries with the same key and the same body return the byte-for-byte cached response with the `Idempotent-Replayed: true` header, without consuming rate-limit quota, without re-firing webhooks, and without creating a new `validations` row. Same key with a different body → 422 `idempotency_key_reused`. Same key with an in-flight request → 409 `idempotency_key_in_progress`. `5xx`, `429`, `408`, `401` and `403` responses are not cached (retries with the same key are processed for real); the other `4xx` responses (`400`, `404`, `409`, `422`) are cached and replayed. Format: 1–255 characters, alphanumeric + `_` + `-`.
+    ViewAsHeader:
+      name: X-View-As
+      in: header
+      required: false
+      schema:
+        type: string
+        description: Pase de sólo lectura para ver el detalle como lo ve su dueño.
+        example: eyJhbGciOiJIUzI1NiJ9.e30.sig
+      description: Pase de sólo lectura para ver el detalle de una validación como lo ve su dueño, emitido desde el panel de administración. La API responde lo que respondería al dueño, sólo en lecturas (`GET`/`HEAD`) de las rutas del detalle; cualquier escritura se rechaza con `403` `view_as_read_only`. Un pase de otra sesión o caducado responde `401` (`view_as_invalid`, `view_as_expired`); sin el permiso responde `403` (`view_as_forbidden`); una ruta fuera de la lista responde `403` (`view_as_route_not_allowed`).
+      x-translations:
+        en:
+          description: Read-only pass to view a validation detail as its owner sees it, issued from the administration panel. The API answers what it would answer to the owner, only on reads (`GET`/`HEAD`) of the detail routes; any write is rejected with `403` `view_as_read_only`. A pass from another session or an expired one responds `401` (`view_as_invalid`, `view_as_expired`); without the permission it responds `403` (`view_as_forbidden`); a route outside the list responds `403` (`view_as_route_not_allowed`).
     AsyncQueryParam:
       name: async
       in: query
