@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.332.0
+  version: 1.349.0
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -4286,11 +4286,11 @@ paths:
             ETag:
               schema:
                 type: string
-                example: W/"3-processing"
-              description: ETag débil que cambia en cada transición de estado. Sigue el formato `W/"{etag_version}-{status}"` y puede incluirse en `If-None-Match` para recibir un estado HTTP `304` si nada ha cambiado.
+                example: W/"3-processing-0"
+              description: ETag débil que cambia en cada transición de estado. Sigue el formato `W/"{etag_version}-{status}-{beneficiary_saved}"`, donde el tercer segmento es `1` cuando la cuenta beneficiaria ya está en el catálogo propio del dueño y `0` si no; cambia también cuando el beneficiario se guarda o se archiva, aunque la validación no cambie. Puede incluirse en `If-None-Match` para recibir un estado HTTP `304` si nada ha cambiado.
               x-translations:
                 en:
-                  description: Weak ETag that changes on each state transition. It follows the `W/"{etag_version}-{status}"` format and can be included in `If-None-Match` to receive HTTP status `304` when nothing has changed.
+                  description: Weak ETag that changes on each state transition. It follows the `W/"{etag_version}-{status}-{beneficiary_saved}"` format, where the third segment is `1` when the beneficiary account is already in the owner's own catalog and `0` otherwise; it also changes when the beneficiary is saved or archived, even if the validation does not change. It can be included in `If-None-Match` to receive HTTP status `304` when nothing has changed.
             Retry-After:
               schema:
                 type: integer
@@ -4344,6 +4344,13 @@ paths:
                                     x-translations:
                                       en:
                                         description: Name of the user who owns the validation. Only present when the validation belongs to a user account.
+                                  beneficiary_saved:
+                                    type: boolean
+                                    description: '`true` cuando la cuenta beneficiaria de la validación ya está en el catálogo propio del dueño (beneficiario activo). Con `true`, el detalle no ofrece «Guardar beneficiario»; con `false`, sí. Sólo mira el catálogo propio, nunca el global: un beneficiario archivado no cuenta.'
+                                    example: false
+                                    x-translations:
+                                      en:
+                                        description: '`true` when the validation''s beneficiary account is already in the owner''s own catalog (active beneficiary). With `true`, the detail does not offer “Save beneficiary”; with `false`, it does. It only looks at the owner''s own catalog, never the global one: an archived beneficiary does not count.'
               examples:
                 valid_with_cep:
                   summary: Validación confirmada con certificado CEP disponible
@@ -4356,6 +4363,7 @@ paths:
                         is_playground: false
                         status: valid
                         banxico_status: valid
+                        beneficiary_saved: false
                         processing_time_ms: 1320
                         created_at: '2025-03-15T14:22:10Z'
                         completed_at: '2025-03-15T14:22:11Z'
@@ -5901,7 +5909,7 @@ paths:
 
         El significado de `valid` y de `returned` está en {% concept slug="cep-concept" %}el CEP y sus veredictos{% /concept %}, y la entrega del evento en {% concept slug="webhooks-architecture" %}la arquitectura de webhooks{% /concept %}.
 
-        Como en `GET /v1/validations/{id}`, cuando la validación pertenece a una cuenta de usuario, los atributos traen además `user_name` con el nombre del dueño.
+        Como en `GET /v1/validations/{id}`, cuando la validación pertenece a una cuenta de usuario, los atributos traen además `user_name` con el nombre del dueño y `beneficiary_saved`, que dice si la cuenta beneficiaria ya está en el catálogo propio del dueño.
       operationId: recheckValidation
       externalDocs:
         url: https://docs.veriko.mx/how-to/inspect-validations
@@ -5925,11 +5933,11 @@ paths:
             ETag:
               schema:
                 type: string
-                example: W/"4-valid"
-              description: ETag débil de la validación después de la consulta. Sigue el formato `W/"{etag_version}-{status}"` y sube en cada consulta, aunque el veredicto no cambie.
+                example: W/"4-valid-0"
+              description: ETag débil de la validación después de la consulta. Sigue el formato `W/"{etag_version}-{status}-{beneficiary_saved}"`, donde el tercer segmento es `1` cuando la cuenta beneficiaria ya está en el catálogo propio del dueño y `0` si no; sube en cada consulta, aunque el veredicto no cambie.
               x-translations:
                 en:
-                  description: Weak ETag of the validation after the query. It follows the `W/"{etag_version}-{status}"` format and rises on every query, even when the verdict does not change.
+                  description: Weak ETag of the validation after the query. It follows the `W/"{etag_version}-{status}-{beneficiary_saved}"` format, where the third segment is `1` when the beneficiary account is already in the owner's own catalog and `0` otherwise; it rises on every query, even when the verdict does not change.
             Deprecation:
               schema:
                 type: string
@@ -5976,6 +5984,13 @@ paths:
                                     x-translations:
                                       en:
                                         description: Name of the user who owns the validation. Only present when the validation belongs to a user account.
+                                  beneficiary_saved:
+                                    type: boolean
+                                    description: '`true` cuando la cuenta beneficiaria de la validación ya está en el catálogo propio del dueño (beneficiario activo). Con `true`, el detalle no ofrece «Guardar beneficiario»; con `false`, sí. Sólo mira el catálogo propio, nunca el global: un beneficiario archivado no cuenta.'
+                                    example: false
+                                    x-translations:
+                                      en:
+                                        description: '`true` when the validation''s beneficiary account is already in the owner''s own catalog (active beneficiary). With `true`, the detail does not offer “Save beneficiary”; with `false`, it does. It only looks at the owner''s own catalog, never the global one: an archived beneficiary does not count.'
                       meta:
                         type: object
                         properties:
@@ -5996,6 +6011,7 @@ paths:
                         is_playground: false
                         status: valid
                         banxico_status: valid
+                        beneficiary_saved: false
                         processing_time_ms: 1320
                         created_at: '2026-10-01T14:22:10Z'
                         completed_at: '2026-10-01T14:22:11Z'
@@ -10520,6 +10536,122 @@ paths:
             - The 15 most recent API key requests.
             - Validations consumed per month.
             - Current Banxico CEP service status.
+      security:
+        - ApiKeyAuth: []
+  /api/requests:
+    get:
+      x-related:
+        - GET /v1/api/usage
+        - GET /v1/api/usage/export
+      tags:
+        - Usage
+      summary: Listar las peticiones con clave de API
+      description: |-
+        Devuelve las peticiones con clave de API del usuario autenticado, de la más reciente a la más antigua, paginadas por servidor (`page`/`per_page`, con un máximo de 100), con `meta.pagination` indicando el total.
+
+        Es la misma lista que alimenta «Peticiones recientes» de /api: `GET /v1/api/usage` solo trae las últimas 15 (`recent_requests`) para los KPIs y la cuota; para recorrer todo el historial está este endpoint.
+      operationId: listApiRequests
+      externalDocs:
+        url: https://docs.veriko.mx/how-to/monitor-usage
+        description: Track API quota and billing-cycle consumption
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Página (por omisión, 1).
+          x-translations:
+            en:
+              description: Page (default 1).
+          example: 1
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+          description: Filas por página (por omisión, 25; 100 como máximo).
+          x-translations:
+            en:
+              description: Rows per page (default 25; 100 maximum).
+          example: 25
+      x-codeSamples:
+        - lang: curl
+          label: Shell
+          source: |-
+            curl -X GET 'https://api.veriko.mx/v1/api/requests' \
+              -H 'Authorization: Bearer veriko_••••'
+      responses:
+        '200':
+          description: Página de peticiones con clave de API del usuario, con `meta.pagination`.
+          x-translations:
+            en:
+              description: Page of the user's API key requests, with `meta.pagination`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListApiRequestsResponse'
+              examples:
+                mixed:
+                  summary: Primera página, 25 por página
+                  x-translations:
+                    en:
+                      summary: First page, 25 per page
+                  value:
+                    data:
+                      - method: POST
+                        endpoint: /v1/validate
+                        response_status: 200
+                        processing_time_ms: 1250
+                        is_playground: false
+                        created_at: '2026-12-01T11:30:00Z'
+                      - method: GET
+                        endpoint: /v1/validations
+                        response_status: 200
+                        processing_time_ms: 180
+                        is_playground: false
+                        created_at: '2026-12-01T11:28:00Z'
+                    meta:
+                      version: 1.324.0
+                      api_version: v1
+                      request_id: a1b2c3d4e5f6a7b8c9d0e1f2
+                      pagination:
+                        page: 1
+                        per_page: 25
+                        total: 125
+                        total_pages: 5
+                empty:
+                  summary: Sin peticiones con clave de API
+                  x-translations:
+                    en:
+                      summary: No API key requests
+                  value:
+                    data: []
+                    meta:
+                      version: 1.324.0
+                      api_version: v1
+                      request_id: b2c3d4e5f6a77a6f5e4d3c2b
+                      pagination:
+                        page: 1
+                        per_page: 25
+                        total: 0
+                        total_pages: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+      x-translations:
+        en:
+          summary: List API key requests
+          description: |-
+            Returns the authenticated user's API key requests, newest first, paginated server-side (`page`/`per_page`, capped at 100), with `meta.pagination` carrying the total.
+
+            It is the same list that feeds «Recent requests» on /api: `GET /v1/api/usage` only carries the latest 15 (`recent_requests`) for the KPIs and the quota; to walk the whole history, use this endpoint.
       security:
         - ApiKeyAuth: []
   /summary:
@@ -23908,6 +24040,92 @@ components:
                 x-translations:
                   en:
                     description: Number of validations consumed in that month.
+    ApiRequest:
+      type: object
+      description: Entrada del registro de peticiones con clave de API del usuario.
+      x-translations:
+        en:
+          description: User's API key request log entry.
+      properties:
+        method:
+          type: string
+          enum:
+            - GET
+            - POST
+            - PUT
+            - PATCH
+            - DELETE
+          description: Verbo HTTP de la petición. Uno de `GET`, `POST`, `PUT`, `PATCH` o `DELETE`.
+          example: POST
+          x-translations:
+            en:
+              description: HTTP verb of the request. One of `GET`, `POST`, `PUT`, `PATCH` or `DELETE`.
+        endpoint:
+          type: string
+          description: Ruta normalizada de la petición, sin la cadena de consulta.
+          example: /v1/validate
+          x-translations:
+            en:
+              description: Normalized request path, without the query string.
+        response_status:
+          type: integer
+          minimum: 100
+          maximum: 599
+          description: Código de estado HTTP con el que respondió la API.
+          example: 200
+          x-translations:
+            en:
+              description: HTTP status code the API responded with.
+        processing_time_ms:
+          type: integer
+          minimum: 0
+          description: Duración del handler, en milisegundos.
+          example: 1250
+          x-translations:
+            en:
+              description: Handler duration, in milliseconds.
+        is_playground:
+          type: boolean
+          description: '`true` cuando la petición se hizo en el banco de pruebas (Playground).'
+          example: false
+          x-translations:
+            en:
+              description: '`true` when the request was made in the test bench (Playground).'
+        created_at:
+          $ref: '#/components/schemas/TimestampUTC'
+    ListApiRequestsResponse:
+      type: object
+      description: 'Respuesta de `GET /v1/api/requests`: las peticiones con clave de API del usuario autenticado, en una página (`page`/`per_page`, tope 100) con `meta.pagination`.'
+      x-translations:
+        en:
+          description: 'Response for `GET /v1/api/requests`: the authenticated user''s API key requests, as one page (`page`/`per_page`, capped at 100) with `meta.pagination`.'
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          description: Cuerpo específico de la respuesta del listado de peticiones con clave de API.
+          x-translations:
+            en:
+              description: Schema body specific to the API key requests listing response.
+          required:
+            - data
+          properties:
+            meta:
+              type: object
+              description: Metadatos de la respuesta y paginación.
+              x-translations:
+                en:
+                  description: Response metadata and pagination.
+              properties:
+                pagination:
+                  $ref: '#/components/schemas/PagePagination'
+            data:
+              type: array
+              description: Página de peticiones con clave de API del usuario.
+              x-translations:
+                en:
+                  description: Page of the user's API key requests.
+              items:
+                $ref: '#/components/schemas/ApiRequest'
     DashboardSummary:
       type: object
       description: |
@@ -23993,13 +24211,13 @@ components:
             onboarding_milestones_completed:
               type: integer
               minimum: 0
-              maximum: 4
+              maximum: 3
               description: |
-                Cantidad de hitos completados del wizard `/comenzar`: (1) existe al menos una validación OCR no retirada, (2) existe al menos una validación manual no retirada, (3) existe al menos un beneficiario activo y (4) se cumplen a la vez (1) y (2). Total máximo: `4`.
+                Cantidad de hitos completados del wizard `/comenzar`: (1) existe al menos un beneficiario activo, (2) existe al menos una validación OCR no retirada y (3) se cumplen a la vez (1) y (2). Total máximo: `3`.
               x-translations:
                 en:
                   description: |
-                    Number of milestones completed in the `/comenzar` wizard: (1) at least one non-withdrawn OCR validation exists, (2) at least one non-withdrawn manual validation exists, (3) at least one active beneficiary exists, and (4) both (1) and (2) are met. Maximum: `4`.
+                    Number of milestones completed in the `/comenzar` wizard: (1) at least one active beneficiary exists, (2) at least one non-withdrawn OCR validation exists, and (3) both (1) and (2) are met. Maximum: `3`.
               example: 0
         relationships:
           type: object
@@ -28785,11 +29003,11 @@ components:
             $ref: '#/components/schemas/ValidationQueued'
     ValidationNotModified:
       description: |
-        El `etag_version` y `status` no cambiaron desde el `If-None-Match` enviado. La respuesta no tiene cuerpo.
+        El `etag_version`, el `status` y `beneficiary_saved` no cambiaron desde el `If-None-Match` enviado. La respuesta no tiene cuerpo.
       x-translations:
         en:
           description: |
-            The `etag_version` and `status` have not changed since the `If-None-Match` sent. The response has no body.
+            The `etag_version`, `status`, and `beneficiary_saved` have not changed since the `If-None-Match` sent. The response has no body.
       headers:
         ETag:
           schema:
