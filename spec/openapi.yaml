@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.369.0
+  version: 1.376.0
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -7210,6 +7210,7 @@ paths:
                         - 2024
                         - 2025
                         - 2026
+                        - 2027
         '304':
           description: 'No modificado: el calendario no ha cambiado según el ETag enviado.'
           x-translations:
@@ -7242,7 +7243,7 @@ paths:
                   - status: '404'
                     code: spei_calendar_year_not_covered
                     detail: We do not have the calendar for 2030.
-                    hint: Request a year from 2024 to 2026.
+                    hint: Request a year from 2024 to 2027.
                     docs_url: https://docs.example.local/en/concepts/errors-taxonomy#spei_calendar_year_not_covered
                 meta:
                   version: 1.63.0
@@ -7251,6 +7252,7 @@ paths:
                     - 2024
                     - 2025
                     - 2026
+                    - 2027
           content:
             application/json:
               schema:
@@ -7274,7 +7276,7 @@ paths:
                   - status: '404'
                     code: spei_calendar_year_not_covered
                     detail: No tenemos el calendario de 2030.
-                    hint: Pide un año de 2024 a 2026.
+                    hint: Pide un año de 2024 a 2027.
                     docs_url: https://docs.example.local/es/concepts/errors-taxonomy#spei_calendar_year_not_covered
                 meta:
                   version: 1.63.0
@@ -7283,6 +7285,7 @@ paths:
                     - 2024
                     - 2025
                     - 2026
+                    - 2027
         '422':
           description: El año no tiene cuatro dígitos (código `spei_calendar_year_invalid`).
           x-translations:
