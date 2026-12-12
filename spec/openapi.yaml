@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.296.0
+  version: 1.380.3
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -139,6 +139,8 @@ paths:
 
         {% /callout %}
       operationId: myProfile
+      parameters:
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -1760,10 +1762,10 @@ paths:
                       api_version: v1
                       request_id: a43fb211c7cc
         '429':
-          description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos) o cuota del plan agotada (`quota_exceeded`: espera al siguiente periodo o cambia de plan).'
+          description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos) o cuota del plan agotada (`quota_exceeded`: espera al siguiente periodo o cambia de plan). Cuando la cuenta sigue en el plan de invitado sin reclamar, la respuesta lleva en `meta` `plan_unclaimed: true` y `plan_slug`.'
           x-translations:
             en:
-              description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds) or plan quota used up (`quota_exceeded`: wait for the next period or change plans).'
+              description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds) or plan quota used up (`quota_exceeded`: wait for the next period or change plans). When the account is still on the unclaimed guest plan, the response carries `plan_unclaimed: true` and `plan_slug` in `meta`.'
               examples:
                 quota_exceeded:
                   value:
@@ -1822,6 +1824,20 @@ paths:
                               en:
                                 description: Seconds to wait before retrying. It is the same value as the `Retry-After` header, for clients that do not read HTTP headers.
                             example: 45
+                          plan_unclaimed:
+                            type: boolean
+                            description: '`true` cuando la cuenta sigue en el plan de invitado sin reclamar y la cuota agotada es la de la prueba. Sólo aparece en el `429` con `quota_exceeded`.'
+                            x-translations:
+                              en:
+                                description: '`true` when the account is still on the unclaimed guest plan and the exhausted quota is the trial one. Only present on the `429` with `quota_exceeded`.'
+                            example: true
+                          plan_slug:
+                            type: string
+                            description: Slug del plan de la cuenta. Sólo aparece junto a `plan_unclaimed` en el `429` con `quota_exceeded`.
+                            x-translations:
+                              en:
+                                description: Account plan slug. Only present alongside `plan_unclaimed` on the `429` with `quota_exceeded`.
+                            example: guest
               examples:
                 quota_exceeded:
                   summary: Cuota del plan agotada
@@ -3000,10 +3016,10 @@ paths:
                       api_version: v1
                       request_id: ad81818cc0c7
         '429':
-          description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos) o cuota del plan agotada (`quota_exceeded`: espera al siguiente periodo o cambia de plan).'
+          description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos) o cuota del plan agotada (`quota_exceeded`: espera al siguiente periodo o cambia de plan). Cuando la cuenta sigue en el plan de invitado sin reclamar, la respuesta lleva en `meta` `plan_unclaimed: true` y `plan_slug`.'
           x-translations:
             en:
-              description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds) or plan quota used up (`quota_exceeded`: wait for the next period or change plans).'
+              description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds) or plan quota used up (`quota_exceeded`: wait for the next period or change plans). When the account is still on the unclaimed guest plan, the response carries `plan_unclaimed: true` and `plan_slug` in `meta`.'
               examples:
                 quota_exceeded:
                   value:
@@ -3062,6 +3078,20 @@ paths:
                               en:
                                 description: Seconds to wait before retrying. It is the same value as the `Retry-After` header, for clients that do not read HTTP headers.
                             example: 45
+                          plan_unclaimed:
+                            type: boolean
+                            description: '`true` cuando la cuenta sigue en el plan de invitado sin reclamar y la cuota agotada es la de la prueba. Sólo aparece en el `429` con `quota_exceeded`.'
+                            x-translations:
+                              en:
+                                description: '`true` when the account is still on the unclaimed guest plan and the exhausted quota is the trial one. Only present on the `429` with `quota_exceeded`.'
+                            example: true
+                          plan_slug:
+                            type: string
+                            description: Slug del plan de la cuenta. Sólo aparece junto a `plan_unclaimed` en el `429` con `quota_exceeded`.
+                            x-translations:
+                              en:
+                                description: Account plan slug. Only present alongside `plan_unclaimed` on the `429` with `quota_exceeded`.
+                            example: guest
               examples:
                 quota_exceeded:
                   summary: Cuota del plan agotada
@@ -4239,6 +4269,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ValidationId'
         - $ref: '#/components/parameters/IfNoneMatchHeader'
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -4255,11 +4286,11 @@ paths:
             ETag:
               schema:
                 type: string
-                example: W/"3-processing"
-              description: ETag débil que cambia en cada transición de estado. Sigue el formato `W/"{etag_version}-{status}"` y puede incluirse en `If-None-Match` para recibir un estado HTTP `304` si nada ha cambiado.
+                example: W/"3-processing-0"
+              description: ETag débil que cambia en cada transición de estado. Sigue el formato `W/"{etag_version}-{status}-{beneficiary_saved}"`, donde el tercer segmento es `1` cuando la cuenta beneficiaria ya está en el catálogo propio del dueño y `0` si no; cambia también cuando el beneficiario se guarda o se archiva, aunque la validación no cambie. Puede incluirse en `If-None-Match` para recibir un estado HTTP `304` si nada ha cambiado.
               x-translations:
                 en:
-                  description: Weak ETag that changes on each state transition. It follows the `W/"{etag_version}-{status}"` format and can be included in `If-None-Match` to receive HTTP status `304` when nothing has changed.
+                  description: Weak ETag that changes on each state transition. It follows the `W/"{etag_version}-{status}-{beneficiary_saved}"` format, where the third segment is `1` when the beneficiary account is already in the owner's own catalog and `0` otherwise; it also changes when the beneficiary is saved or archived, even if the validation does not change. It can be included in `If-None-Match` to receive HTTP status `304` when nothing has changed.
             Retry-After:
               schema:
                 type: integer
@@ -4313,6 +4344,13 @@ paths:
                                     x-translations:
                                       en:
                                         description: Name of the user who owns the validation. Only present when the validation belongs to a user account.
+                                  beneficiary_saved:
+                                    type: boolean
+                                    description: '`true` cuando la cuenta beneficiaria de la validación ya está en el catálogo propio del dueño (beneficiario activo). Con `true`, el detalle no ofrece «Guardar beneficiario»; con `false`, sí. Sólo mira el catálogo propio, nunca el global: un beneficiario archivado no cuenta.'
+                                    example: false
+                                    x-translations:
+                                      en:
+                                        description: '`true` when the validation''s beneficiary account is already in the owner''s own catalog (active beneficiary). With `true`, the detail does not offer “Save beneficiary”; with `false`, it does. It only looks at the owner''s own catalog, never the global one: an archived beneficiary does not count.'
               examples:
                 valid_with_cep:
                   summary: Validación confirmada con certificado CEP disponible
@@ -4325,6 +4363,7 @@ paths:
                         is_playground: false
                         status: valid
                         banxico_status: valid
+                        beneficiary_saved: false
                         processing_time_ms: 1320
                         created_at: '2025-03-15T14:22:10Z'
                         completed_at: '2025-03-15T14:22:11Z'
@@ -4628,6 +4667,7 @@ paths:
           x-translations:
             en:
               description: 'Certificate format: `xml` (default) or `pdf`.'
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -4967,6 +5007,7 @@ paths:
         description: Browse and manage validation records
       parameters:
         - $ref: '#/components/parameters/ValidationId'
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -5137,6 +5178,7 @@ paths:
         description: Browse and manage validation records
       parameters:
         - $ref: '#/components/parameters/ValidationId'
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -5867,7 +5909,7 @@ paths:
 
         El significado de `valid` y de `returned` está en {% concept slug="cep-concept" %}el CEP y sus veredictos{% /concept %}, y la entrega del evento en {% concept slug="webhooks-architecture" %}la arquitectura de webhooks{% /concept %}.
 
-        Como en `GET /v1/validations/{id}`, cuando la validación pertenece a una cuenta de usuario, los atributos traen además `user_name` con el nombre del dueño.
+        Como en `GET /v1/validations/{id}`, cuando la validación pertenece a una cuenta de usuario, los atributos traen además `user_name` con el nombre del dueño y `beneficiary_saved`, que dice si la cuenta beneficiaria ya está en el catálogo propio del dueño.
       operationId: recheckValidation
       externalDocs:
         url: https://docs.veriko.mx/how-to/inspect-validations
@@ -5891,11 +5933,11 @@ paths:
             ETag:
               schema:
                 type: string
-                example: W/"4-valid"
-              description: ETag débil de la validación después de la consulta. Sigue el formato `W/"{etag_version}-{status}"` y sube en cada consulta, aunque el veredicto no cambie.
+                example: W/"4-valid-0"
+              description: ETag débil de la validación después de la consulta. Sigue el formato `W/"{etag_version}-{status}-{beneficiary_saved}"`, donde el tercer segmento es `1` cuando la cuenta beneficiaria ya está en el catálogo propio del dueño y `0` si no; sube en cada consulta, aunque el veredicto no cambie.
               x-translations:
                 en:
-                  description: Weak ETag of the validation after the query. It follows the `W/"{etag_version}-{status}"` format and rises on every query, even when the verdict does not change.
+                  description: Weak ETag of the validation after the query. It follows the `W/"{etag_version}-{status}-{beneficiary_saved}"` format, where the third segment is `1` when the beneficiary account is already in the owner's own catalog and `0` otherwise; it rises on every query, even when the verdict does not change.
             Deprecation:
               schema:
                 type: string
@@ -5942,6 +5984,13 @@ paths:
                                     x-translations:
                                       en:
                                         description: Name of the user who owns the validation. Only present when the validation belongs to a user account.
+                                  beneficiary_saved:
+                                    type: boolean
+                                    description: '`true` cuando la cuenta beneficiaria de la validación ya está en el catálogo propio del dueño (beneficiario activo). Con `true`, el detalle no ofrece «Guardar beneficiario»; con `false`, sí. Sólo mira el catálogo propio, nunca el global: un beneficiario archivado no cuenta.'
+                                    example: false
+                                    x-translations:
+                                      en:
+                                        description: '`true` when the validation''s beneficiary account is already in the owner''s own catalog (active beneficiary). With `true`, the detail does not offer “Save beneficiary”; with `false`, it does. It only looks at the owner''s own catalog, never the global one: an archived beneficiary does not count.'
                       meta:
                         type: object
                         properties:
@@ -5962,6 +6011,7 @@ paths:
                         is_playground: false
                         status: valid
                         banxico_status: valid
+                        beneficiary_saved: false
                         processing_time_ms: 1320
                         created_at: '2026-10-01T14:22:10Z'
                         completed_at: '2026-10-01T14:22:11Z'
@@ -7160,6 +7210,7 @@ paths:
                         - 2024
                         - 2025
                         - 2026
+                        - 2027
         '304':
           description: 'No modificado: el calendario no ha cambiado según el ETag enviado.'
           x-translations:
@@ -7192,7 +7243,7 @@ paths:
                   - status: '404'
                     code: spei_calendar_year_not_covered
                     detail: We do not have the calendar for 2030.
-                    hint: Request a year from 2024 to 2026.
+                    hint: Request a year from 2024 to 2027.
                     docs_url: https://docs.example.local/en/concepts/errors-taxonomy#spei_calendar_year_not_covered
                 meta:
                   version: 1.63.0
@@ -7201,6 +7252,7 @@ paths:
                     - 2024
                     - 2025
                     - 2026
+                    - 2027
           content:
             application/json:
               schema:
@@ -7224,7 +7276,7 @@ paths:
                   - status: '404'
                     code: spei_calendar_year_not_covered
                     detail: No tenemos el calendario de 2030.
-                    hint: Pide un año de 2024 a 2026.
+                    hint: Pide un año de 2024 a 2027.
                     docs_url: https://docs.example.local/es/concepts/errors-taxonomy#spei_calendar_year_not_covered
                 meta:
                   version: 1.63.0
@@ -7233,6 +7285,7 @@ paths:
                     - 2024
                     - 2025
                     - 2026
+                    - 2027
         '422':
           description: El año no tiene cuatro dígitos (código `spei_calendar_year_invalid`).
           x-translations:
@@ -7420,9 +7473,11 @@ paths:
         - Beneficiaries
       summary: Listar beneficiarios
       description: |-
-        Devuelve {% concept slug="beneficiaries" %}las cuentas beneficiarias guardadas{% /concept %} del usuario autenticado. La lista reúne los tres tipos de beneficiarios (CLABE, tarjeta y celular/DiMo).
+        Devuelve {% concept slug="beneficiaries" %}las cuentas beneficiarias guardadas{% /concept %} del usuario autenticado, paginada por servidor (`page`/`per_page`, con un máximo de 100), con `meta.pagination` indicando el total. La lista reúne los tres tipos de beneficiarios (CLABE, tarjeta y celular/DiMo).
 
         El parámetro `with_archived` es opcional y controla la visibilidad de las cuentas archivadas. `0`: solo activas; `1`: solo archivadas.
+
+        Los filtros `q`, `banks` y `date` se aplican en el servidor, no en el cliente.
 
         `GET /v1/beneficiaries/lookup` resuelve una cuenta concreta sin recorrer la lista.
 
@@ -7432,6 +7487,63 @@ paths:
         url: https://docs.veriko.mx/how-to/manage-beneficiaries
         description: Create, update, and export beneficiaries
       parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+          description: Filtro — Página que se pide, empezando en 1.
+          x-translations:
+            en:
+              description: Page requested, starting at 1.
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          example: 50
+          description: Filtro — Cuántos beneficiarios trae cada página (tope 100).
+          x-translations:
+            en:
+              description: How many beneficiaries each page carries (capped at 100).
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          example: Proveedor ABC
+          description: Filtro — Busca en el alias, el nombre del banco o el número de cuenta (con o sin separadores). No distingue mayúsculas; `%` y `_` se buscan tal cual.
+          x-translations:
+            en:
+              description: Searches the alias, the bank name, or the account number (with or without separators). Case-insensitive; `%` and `_` are matched literally.
+        - name: banks
+          in: query
+          required: false
+          schema:
+            type: string
+          example: 40012,40002
+          description: Filtro — Claves de banco (SPEI/Banxico) separadas por coma; solo trae los beneficiarios de esos bancos. Las claves no admitidas se ignoran.
+          x-translations:
+            en:
+              description: Bank keys (SPEI/Banxico), comma-separated; only beneficiaries of those banks are returned. Unsupported keys are ignored.
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          example: '2026-04-01'
+          description: Filtro — Día de alta (`YYYY-MM-DD`). Una fecha imposible se ignora.
+          x-translations:
+            en:
+              description: Creation day (`YYYY-MM-DD`). An impossible date is ignored.
         - name: with_archived
           in: query
           required: false
@@ -7454,10 +7566,10 @@ paths:
               -H 'Authorization: Bearer veriko_••••'
       responses:
         '200':
-          description: Lista completa de cuentas beneficiarias del usuario según el filtro.
+          description: Página de cuentas beneficiarias del usuario según los filtros, con `meta.pagination`.
           x-translations:
             en:
-              description: Complete list of the user's beneficiary accounts per the filter.
+              description: Page of the user's beneficiary accounts per the filters, with `meta.pagination`.
           content:
             application/json:
               schema:
@@ -7494,6 +7606,11 @@ paths:
                       version: 1.47.0
                       api_version: v1
                       request_id: a1b2c3d4e5f6a7b8c9d0e1f2
+                      pagination:
+                        page: 1
+                        per_page: 50
+                        total: 2
+                        total_pages: 1
                 empty:
                   summary: Sin beneficiarios registrados
                   x-translations:
@@ -7505,10 +7622,44 @@ paths:
                       version: 1.47.0
                       api_version: v1
                       request_id: b2c3d4e5f6a77a6f5e4d3c2b
+                      pagination:
+                        page: 1
+                        per_page: 50
+                        total: 0
+                        total_pages: 0
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          description: 'Un filtro llegó con un tipo no admitido (código `invalid_filter`): `q`, `banks` o `date` enviados como lista (por ejemplo, `q[]=`).'
+          x-translations:
+            en:
+              description: 'A filter arrived with an unsupported type (code `invalid_filter`): `q`, `banks`, or `date` sent as a list (for example, `q[]=`).'
+              examples:
+                invalid_filter:
+                  value:
+                    errors:
+                      - detail: A filter was repeated and accepts only one value.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_filter:
+                  summary: Filtro no válido
+                  x-translations:
+                    en:
+                      summary: Invalid filter
+                  value:
+                    errors:
+                      - status: '422'
+                        code: invalid_filter
+                        detail: Un filtro llegó repetido y solo admite un valor.
+                    meta:
+                      version: 1.247.1
+                      api_version: v1
+                      request_id: a1b2c3d4e5f6a7b8c9d0e1f2a3
         '429':
           $ref: '#/components/responses/RateLimited'
       x-related:
@@ -7521,7 +7672,7 @@ paths:
           summary: List beneficiaries
           description: |-
             Returns {% concept slug="beneficiaries" %}the beneficiary accounts saved{% /concept %} under the authenticated account,
-            unpaginated. The list gathers the three types the API recognises: CLABE,
+            paginated server-side (`page`/`per_page`, capped at 100), with `meta.pagination` carrying the total. The list gathers the three types the API recognises: CLABE,
             card, and phone (DiMo).
 
             The `with_archived` parameter governs archived-account visibility and
@@ -7546,6 +7697,8 @@ paths:
         - CLABE (18 dígitos): `bank_code` es opcional, se deriva del prefijo.
         - Tarjeta (16 dígitos): `bank_code` es opcional, se deriva del BIN.
         - Celular/DiMo (10 dígitos): `bank_code` es **obligatorio** en el cuerpo, ya que el número por sí solo no identifica a la institución bancaria.
+
+        El banco resuelto tiene que ser un participante SPEI de Banxico: una tarjeta cuyo BIN no está en el directorio, no trae código o trae uno que ya no es vigente responde 422 con `bank_not_in_spei_catalog`.
 
         Si la cuenta a registrar no existe previamente, se registra y responde con un estado HTTP `201`.
 
@@ -7732,10 +7885,10 @@ paths:
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '422':
-          description: La cuenta no pasó la validación, o el alta chocó con un tope. Los códigos posibles son `account_number_required`, `account_number_invalid_type`, `label_invalid_type`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `max_length_exceeded`, `beneficiary_already_registered` y `plan_cap_exceeded`. `account_number_invalid_type` y `label_invalid_type` aparecen cuando el campo llega con un tipo distinto de cadena de texto. Todo error de campo trae `source.pointer`.
+          description: La cuenta no pasó la validación, o el alta chocó con un tope. Los códigos posibles son `account_number_required`, `account_number_invalid_type`, `label_invalid_type`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `bank_not_in_spei_catalog`, `max_length_exceeded`, `beneficiary_already_registered` y `plan_cap_exceeded`. `account_number_invalid_type` y `label_invalid_type` aparecen cuando el campo llega con un tipo distinto de cadena de texto. Todo error de campo trae `source.pointer`.
           x-translations:
             en:
-              description: The account failed validation, or the request hit a cap. The possible codes are `account_number_required`, `account_number_invalid_type`, `label_invalid_type`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `max_length_exceeded`, `beneficiary_already_registered` and `plan_cap_exceeded`. `account_number_invalid_type` and `label_invalid_type` fire when the field arrives as a type other than a string. Every field-level error carries `source.pointer`.
+              description: The account failed validation, or the request hit a cap. The possible codes are `account_number_required`, `account_number_invalid_type`, `label_invalid_type`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `bank_not_in_spei_catalog`, `max_length_exceeded`, `beneficiary_already_registered` and `plan_cap_exceeded`. `account_number_invalid_type` and `label_invalid_type` fire when the field arrives as a type other than a string. Every field-level error carries `source.pointer`.
               examples:
                 phone_missing_bank_code:
                   value:
@@ -7769,6 +7922,10 @@ paths:
                   value:
                     errors:
                       - detail: The bank code 999 is not valid.
+                bank_not_in_spei_catalog:
+                  value:
+                    errors:
+                      - detail: We couldn't confirm that this account's bank is an SPEI participant.
                 validation_error:
                   value:
                     errors:
@@ -7898,6 +8055,22 @@ paths:
                       version: 1.193.0
                       api_version: v1
                       request_id: a2f0f5ac9363
+                bank_not_in_spei_catalog:
+                  summary: Tarjeta de BIN desconocido
+                  x-translations:
+                    en:
+                      summary: Card with unknown BIN
+                  value:
+                    errors:
+                      - status: '422'
+                        code: bank_not_in_spei_catalog
+                        detail: No pudimos confirmar que el banco de esta cuenta participe en SPEI.
+                        source:
+                          pointer: /data/attributes/account_number
+                    meta:
+                      version: 1.193.0
+                      api_version: v1
+                      request_id: c3d4e5f6a7b8c9d0
                 validation_error:
                   summary: Datos de la petición no válidos
                   x-translations:
@@ -7966,6 +8139,8 @@ paths:
         Un cuerpo sin ningún campo editable responde con un estado HTTP `422` (con `no_valid_fields` en el cuerpo).
 
         Si el `account_number` nuevo ya está registrado para la misma cuenta de usuario, activo o archivado, responde con un estado HTTP `422` (con `beneficiary_already_registered` en el cuerpo) y el beneficiario no cambia.
+
+        Cambiar la cuenta a una tarjeta cuyo BIN no está en el directorio, no trae código o trae uno que ya no es vigente responde con un estado HTTP `422` (con `bank_not_in_spei_catalog` en el cuerpo): el banco resuelto tiene que ser un participante SPEI.
       operationId: updateBeneficiary
       externalDocs:
         url: https://docs.veriko.mx/how-to/manage-beneficiaries
@@ -8135,10 +8310,10 @@ paths:
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '422':
-          description: El cuerpo no pasó la validación. Los códigos posibles son `no_valid_fields`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `max_length_exceeded`, `beneficiary_already_registered`, `account_number_invalid_type` y `label_invalid_type`. Las dos últimas aparecen cuando `account_number` o `label` llegan con un tipo distinto de cadena de texto (por ejemplo, un número o un arreglo). Todo error de campo trae `source.pointer`.
+          description: El cuerpo no pasó la validación. Los códigos posibles son `no_valid_fields`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `bank_not_in_spei_catalog`, `max_length_exceeded`, `beneficiary_already_registered`, `account_number_invalid_type` y `label_invalid_type`. Las dos últimas aparecen cuando `account_number` o `label` llegan con un tipo distinto de cadena de texto (por ejemplo, un número o un arreglo). Todo error de campo trae `source.pointer`.
           x-translations:
             en:
-              description: The body failed validation. Possible codes are `no_valid_fields`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `max_length_exceeded`, `beneficiary_already_registered`, `account_number_invalid_type`, and `label_invalid_type`. The last two fire when `account_number` or `label` arrive as a type other than a string (a number or an array, for instance). Every field-level error carries `source.pointer`.
+              description: The body failed validation. Possible codes are `no_valid_fields`, `invalid_account_format`, `invalid_account_length`, `invalid_clabe_checksum`, `invalid_card_luhn`, `clabe_prefix_not_recognized`, `bank_code_required_for_phone`, `invalid_bank_code`, `bank_not_in_spei_catalog`, `max_length_exceeded`, `beneficiary_already_registered`, `account_number_invalid_type`, and `label_invalid_type`. The last two fire when `account_number` or `label` arrive as a type other than a string (a number or an array, for instance). Every field-level error carries `source.pointer`.
               examples:
                 no_fields:
                   value:
@@ -8156,6 +8331,10 @@ paths:
                   value:
                     errors:
                       - detail: The bank code 999 is not valid.
+                bank_not_in_spei_catalog:
+                  value:
+                    errors:
+                      - detail: We couldn't confirm that this account's bank is an SPEI participant.
                 plan_cap_exceeded:
                   value:
                     errors:
@@ -8227,6 +8406,22 @@ paths:
                       version: 1.193.0
                       api_version: v1
                       request_id: a137e73272d8
+                bank_not_in_spei_catalog:
+                  summary: Tarjeta de BIN desconocido
+                  x-translations:
+                    en:
+                      summary: Card with unknown BIN
+                  value:
+                    errors:
+                      - status: '422'
+                        code: bank_not_in_spei_catalog
+                        detail: No pudimos confirmar que el banco de esta cuenta participe en SPEI.
+                        source:
+                          pointer: /data/attributes/account_number
+                    meta:
+                      version: 1.193.0
+                      api_version: v1
+                      request_id: d4e5f6a7b8c9d0e1
                 plan_cap_exceeded:
                   summary: Límite del plan superado
                   x-translations:
@@ -8281,6 +8476,11 @@ paths:
             account, active or archived, it responds with HTTP status `422`, with
             `beneficiary_already_registered` in the body, and the beneficiary does
             not change.
+
+            Changing the account to a card whose BIN is not in the directory,
+            carries no code, or carries one that is no longer current responds
+            with HTTP status `422`, with `bank_not_in_spei_catalog` in the body:
+            the resolved bank must be a SPEI participant.
       security:
         - ApiKeyAuth: []
     delete:
@@ -9340,12 +9540,12 @@ paths:
           example:
             - valid
             - correctable
-          description: 'Qué filas incluir, según cómo quedaron al leer el archivo — `valid`: Se persiste tal cual; `correctable`: Tiene un problema que la plataforma sabe arreglar sola; `fatal`: No se puede aprovechar y se descarta. `duplicate_account` y `duplicate_alias` son filas que chocan con un beneficiario que ya existe (por número o por nombre); por número se descarta y por nombre se guarda igual. Sin este filtro se devuelven todas.'
+          description: 'Qué filas incluir, según cómo quedaron al leer el archivo — `valid`: Se persiste tal cual; `correctable`: Tiene un problema que la plataforma sabe arreglar sola; `fatal`: No se puede aprovechar y se descarta. `duplicate_account` y `duplicate_alias` son filas que chocan con un beneficiario que ya existe (por número o por nombre); por número se descarta y por nombre se guarda igual. Sin este filtro se devuelven todas. El servidor lee el parámetro como array: la forma que funciona es la repetida `buckets[]=x` (p. ej. `?buckets[]=valid&buckets[]=fatal`); una lista separada por comas (`buckets=a,b`) se ignora y devuelve todas las filas.'
           x-translations:
             en:
               description: |-
                 Which rows to include, based on how they came out of the file.
-                `valid` goes in as-is. `correctable` has a problem the platform can fix on its own — a bank inferred from the account number, say — and goes in too. `fatal` cannot be used and is dropped. `duplicate_account` and `duplicate_alias` clash with an existing beneficiary, by number or by name; the first is dropped and the second is kept anyway.
+                `valid` goes in as-is. `correctable` has a problem the platform can fix on its own — a bank inferred from the account number, say — and goes in too. `fatal` cannot be used and is dropped. `duplicate_account` and `duplicate_alias` clash with an existing beneficiary, by number or by name; the first is dropped and the second is kept anyway. The server reads the parameter as an array: the working form is the repeated `buckets[]=x` (e.g. `?buckets[]=valid&buckets[]=fatal`); a comma-separated list (`buckets=a,b`) is ignored and returns all rows.
                 Without this filter every row comes back.
         - name: page
           in: query
@@ -10341,6 +10541,122 @@ paths:
             - Current Banxico CEP service status.
       security:
         - ApiKeyAuth: []
+  /api/requests:
+    get:
+      x-related:
+        - GET /v1/api/usage
+        - GET /v1/api/usage/export
+      tags:
+        - Usage
+      summary: Listar las peticiones con clave de API
+      description: |-
+        Devuelve las peticiones con clave de API del usuario autenticado, de la más reciente a la más antigua, paginadas por servidor (`page`/`per_page`, con un máximo de 100), con `meta.pagination` indicando el total.
+
+        Es la misma lista que alimenta «Peticiones recientes» de /api: `GET /v1/api/usage` solo trae las últimas 15 (`recent_requests`) para los KPIs y la cuota; para recorrer todo el historial está este endpoint.
+      operationId: listApiRequests
+      externalDocs:
+        url: https://docs.veriko.mx/how-to/monitor-usage
+        description: Track API quota and billing-cycle consumption
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Página (por omisión, 1).
+          x-translations:
+            en:
+              description: Page (default 1).
+          example: 1
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+          description: Filas por página (por omisión, 25; 100 como máximo).
+          x-translations:
+            en:
+              description: Rows per page (default 25; 100 maximum).
+          example: 25
+      x-codeSamples:
+        - lang: curl
+          label: Shell
+          source: |-
+            curl -X GET 'https://api.veriko.mx/v1/api/requests' \
+              -H 'Authorization: Bearer veriko_••••'
+      responses:
+        '200':
+          description: Página de peticiones con clave de API del usuario, con `meta.pagination`.
+          x-translations:
+            en:
+              description: Page of the user's API key requests, with `meta.pagination`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListApiRequestsResponse'
+              examples:
+                mixed:
+                  summary: Primera página, 25 por página
+                  x-translations:
+                    en:
+                      summary: First page, 25 per page
+                  value:
+                    data:
+                      - method: POST
+                        endpoint: /v1/validate
+                        response_status: 200
+                        processing_time_ms: 1250
+                        is_playground: false
+                        created_at: '2026-12-01T11:30:00Z'
+                      - method: GET
+                        endpoint: /v1/validations
+                        response_status: 200
+                        processing_time_ms: 180
+                        is_playground: false
+                        created_at: '2026-12-01T11:28:00Z'
+                    meta:
+                      version: 1.324.0
+                      api_version: v1
+                      request_id: a1b2c3d4e5f6a7b8c9d0e1f2
+                      pagination:
+                        page: 1
+                        per_page: 25
+                        total: 125
+                        total_pages: 5
+                empty:
+                  summary: Sin peticiones con clave de API
+                  x-translations:
+                    en:
+                      summary: No API key requests
+                  value:
+                    data: []
+                    meta:
+                      version: 1.324.0
+                      api_version: v1
+                      request_id: b2c3d4e5f6a77a6f5e4d3c2b
+                      pagination:
+                        page: 1
+                        per_page: 25
+                        total: 0
+                        total_pages: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+      x-translations:
+        en:
+          summary: List API key requests
+          description: |-
+            Returns the authenticated user's API key requests, newest first, paginated server-side (`page`/`per_page`, capped at 100), with `meta.pagination` carrying the total.
+
+            It is the same list that feeds «Recent requests» on /api: `GET /v1/api/usage` only carries the latest 15 (`recent_requests`) for the KPIs and the quota; to walk the whole history, use this endpoint.
+      security:
+        - ApiKeyAuth: []
   /summary:
     get:
       x-related:
@@ -10470,6 +10786,8 @@ paths:
       externalDocs:
         url: https://docs.veriko.mx/how-to/configure-retry-policy
         description: Set account-level default política de reintentos
+      parameters:
+        - $ref: '#/components/parameters/ViewAsHeader'
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -11088,6 +11406,9 @@ paths:
 
         El `secret` de firma no se expone aquí: sólo aparece una vez, en la respuesta de `POST /v1/webhooks` al dar de alta el endpoint.
 
+        Acepta `page` y `per_page` (paginación por servidor; `per_page` con tope
+        de 100) y `q` (búsqueda por URL o descripción del endpoint).
+
         {% callout type="info" %}
         **Probar endpoint y conexión:**\
         Para verificar que un endpoint webhook sigue alcanzable, `POST /v1/webhooks/{id}/test` envía una entrega sintética al receptor.
@@ -11097,6 +11418,40 @@ paths:
       externalDocs:
         url: https://docs.veriko.mx/how-to/set-up-webhooks
         description: Register, test, and monitor webhook deliveries
+      parameters:
+        - name: page
+          in: query
+          description: Filtro — Página que se pide, empezando en 1.
+          x-translations:
+            en:
+              description: Page requested, starting at 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+        - name: per_page
+          in: query
+          description: Filtro — Cuántos endpoints trae cada página.
+          x-translations:
+            en:
+              description: How many endpoints each page carries.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          example: 50
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          example: webhook.example.com
+          description: Filtro — Busca en la URL y la descripción del endpoint. No distingue mayúsculas; `%` y `_` se buscan tal cual. Más de 100 caracteres se recortan.
+          x-translations:
+            en:
+              description: Searches the endpoint's URL and description. Case-insensitive; `%` and `_` are matched literally. Anything past 100 characters is cut.
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -11120,6 +11475,24 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/WebhookEndpoint'
+                      meta:
+                        type: object
+                        properties:
+                          pagination:
+                            type: object
+                            properties:
+                              page:
+                                type: integer
+                                example: 1
+                              per_page:
+                                type: integer
+                                example: 50
+                              total:
+                                type: integer
+                                example: 3
+                              total_pages:
+                                type: integer
+                                example: 1
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -11138,6 +11511,9 @@ paths:
 
             The signing `secret` is not exposed here: it appears only once, in the
             `POST /v1/webhooks` response when the endpoint is created.
+
+            It takes `page` and `per_page` (server-side pagination; `per_page` caps
+            at 100) and `q` (search by the endpoint's URL or description).
 
             {% callout type="info" %}
             **Testing the endpoint and the connection:**\
@@ -16544,6 +16920,14 @@ paths:
         anual, donde la cuota se reinicia cada mes y `resets_at` marca el fin del
         mes en curso. Los planes disponibles se consultan con
         [`GET /v1/plans`](/es/v1/plans/list-plans).
+
+        Verificación de la sesión de Checkout (R-U1): con `?session_id=cs_…`,
+        `meta.checkout_session` dice si el espejo ya refleja ESTA compra
+        (`verified: true` solo cuando el intento es de esta cuenta y está
+        `completed` por webhook, y la suscripción activa es de Stripe, vigente y
+        del mismo plan). Sin verificación no hay confirmación de pago: la página
+        de éxito (`/billing/success`) muestra el error en vez de un «Pago
+        recibido» genérico.
       operationId: billingGetSubscription
       x-translations:
         en:
@@ -16564,6 +16948,25 @@ paths:
             `current_period_end` except on an annual plan, where quota resets every
             month and `resets_at` marks the end of the current month. Available
             plans are returned by [`GET /v1/plans`](/en/v1/plans/list-plans).
+
+            Checkout Session verification (R-U1): with `?session_id=cs_…`,
+            `meta.checkout_session` tells whether the mirror already reflects
+            THIS purchase (`verified: true` only when the attempt belongs to this
+            account and is `completed` via webhook, and the active subscription
+            is from Stripe, current, and on the same plan). Without verification
+            there is no payment confirmation: the success page (`/billing/success`)
+            shows an error instead of a generic «Payment received».
+      parameters:
+        - name: session_id
+          in: query
+          description: Sesión de Stripe Checkout (`cs_live_…` o `cs_test_…`) cuya compra se quiere verificar contra el espejo. Solo añade `meta.checkout_session`; sin él la respuesta es la de siempre.
+          x-translations:
+            en:
+              description: Stripe Checkout Session (`cs_live_…` or `cs_test_…`) whose purchase should be verified against the mirror. It only adds `meta.checkout_session`; without it the response is unchanged.
+          schema:
+            type: string
+            pattern: ^cs_(live|test)_[A-Za-z0-9]+$
+          example: cs_test_a1B2c3D4e5F6g7H8i9J0kL
       x-codeSamples:
         - lang: curl
           label: Shell
@@ -18178,6 +18581,14 @@ components:
               x-translations:
                 en:
                   description: 'Unique request identifier, 24 hexadecimal characters. Keep it and quote it when you contact support: it locates the request.'
+            'n':
+              type: integer
+              minimum: 0
+              description: 'Intentos restantes para verificar el código. Sólo aparece en el `400` con `otp_invalid_code`: el `detail` lleva el mismo conteo en texto; este campo es su valor legible por máquina.'
+              example: 3
+              x-translations:
+                en:
+                  description: 'Remaining attempts to verify the code. Only present on the `400` with `otp_invalid_code`: the `detail` carries the same count in prose; this field is its machine-readable value.'
             datetime:
               $ref: '#/components/schemas/DatetimeMeta'
             field_names_notice:
@@ -18194,6 +18605,27 @@ components:
                 en:
                   description: |
                     Identifier of the validation that was created before failing. Only present on `POST /v1/validate` and `POST /v1/validate-ocr` errors when the validation was already recorded with status `failed` or `error`; fetch it with `GET /v1/validations/{id}` to see the reason and what was read.
+            open_import_id:
+              type: string
+              description: 'Identificador del trabajo de importación abierto. Sólo aparece en el `422` con `import_already_in_flight` de `POST /v1/validations/imports`: la cuenta ya tiene un trabajo en curso y este es su id; la app lo usa para llevar a la persona a confirmarlo o cancelarlo.'
+              example: '42'
+              x-translations:
+                en:
+                  description: 'ID of the open import job. Only present on the `422` with `import_already_in_flight` from `POST /v1/validations/imports`: the account already has a job in progress and this is its id; the app uses it to take the user to confirm or cancel it.'
+            plan_unclaimed:
+              type: boolean
+              description: '`true` cuando la cuenta sigue en el plan de invitado sin reclamar y la cuota agotada es la de la prueba. Sólo aparece en el `429` con `quota_exceeded` de `POST /v1/validate` y `POST /v1/validate-ocr`: en ese caso no basta esperar al siguiente periodo, hay que reclamar el plan gratuito.'
+              example: true
+              x-translations:
+                en:
+                  description: '`true` when the account is still on the unclaimed guest plan and the exhausted quota is the trial one. Only present on the `429` with `quota_exceeded` from `POST /v1/validate` and `POST /v1/validate-ocr`: waiting for the next period is not enough, the free plan must be claimed.'
+            plan_slug:
+              type: string
+              description: Slug del plan de la cuenta. Sólo aparece junto a `plan_unclaimed` en el `429` con `quota_exceeded` de `POST /v1/validate` y `POST /v1/validate-ocr`.
+              example: guest
+              x-translations:
+                en:
+                  description: Account plan slug. Only present alongside `plan_unclaimed` on the `429` with `quota_exceeded` from `POST /v1/validate` and `POST /v1/validate-ocr`.
     RetryAfterError:
       description: |
         Cuerpo de error de una respuesta que pide esperar antes de reintentar (429 y 503): el envoltorio estándar de error más `meta.retry_after`, los segundos a esperar, con el mismo valor que la cabecera `Retry-After`. Punto único donde se declara `retry_after`: las rutas no lo copian.
@@ -18258,6 +18690,14 @@ components:
               x-translations:
                 en:
                   description: 'Unique request identifier, 24 hexadecimal characters. Keep it and quote it when you contact support: it locates the request.'
+            'n':
+              type: integer
+              minimum: 0
+              description: 'Intentos restantes para verificar el código. Sólo aparece en el `400` con `otp_invalid_code`: el `detail` lleva el mismo conteo en texto; este campo es su valor legible por máquina.'
+              example: 3
+              x-translations:
+                en:
+                  description: 'Remaining attempts to verify the code. Only present on the `400` with `otp_invalid_code`: the `detail` carries the same count in prose; this field is its machine-readable value.'
       required:
         - errors
     SuccessEnvelope:
@@ -18767,6 +19207,41 @@ components:
               - legal_accepted_unavailable
           example:
             - subscription_unavailable
+    PagePagination:
+      type: object
+      description: 'Paginación por número de página: qué página se está viendo, cuántos elementos trae cada una, cuántos hay en total y cuántas páginas salen de esa cuenta.'
+      x-translations:
+        en:
+          description: 'Page-number pagination: which page is being seen, how many items each carries, how many there are in total, and how many pages that adds up to.'
+      properties:
+        page:
+          type: integer
+          description: Página devuelta, empezando en `1`.
+          x-translations:
+            en:
+              description: Returned page, starting at `1`.
+          example: 1
+        per_page:
+          type: integer
+          description: Cantidad de registros devueltos por página.
+          x-translations:
+            en:
+              description: Number of records returned per page.
+          example: 50
+        total:
+          type: integer
+          description: Cantidad de registros que coinciden con los filtros.
+          x-translations:
+            en:
+              description: Number of records matching the filters.
+          example: 128
+        total_pages:
+          type: integer
+          description: Cantidad de páginas disponibles con el `per_page` actual.
+          x-translations:
+            en:
+              description: Number of available pages for the current `per_page`.
+          example: 3
     RetryPolicy:
       type: object
       description: 'Política de reintentos de una validación: activación, límite, intervalo y resultados elegibles.'
@@ -18837,11 +19312,11 @@ components:
             - required:
                 - candidate_accounts
       description: |
-        Cuerpo de `POST /v1/validate` para una validación manual SPEI; exige `tracking_key` o `numeric_reference`, y una sola de las dos formas de indicar la cuenta: `beneficiary_account` o `candidate_accounts`. `send_date` es condicionalmente opcional: si falta o no es utilizable, el servicio prueba fechas candidatas (reintentos de fecha, RN-VALID-013).
+        Cuerpo de `POST /v1/validate` para una validación manual SPEI; exige `tracking_key` o `numeric_reference`, y una sola de las dos formas de indicar la cuenta: `beneficiary_account` o `candidate_accounts`. `send_date` es condicionalmente opcional: si falta o no es utilizable, el servicio prueba fechas candidatas (reintentos de fecha, RN-VALID-013). Acepta envoltorio JSON:API `{ data: { attributes: {...} } }` o un objeto plano.
       x-translations:
         en:
           description: |
-            Body for `POST /v1/validate` for a manual SPEI validation; requires `tracking_key` or `numeric_reference`, and exactly one of the two ways to give the account: `beneficiary_account` or `candidate_accounts`. `send_date` is conditionally optional: when missing or unusable, the service tries candidate dates (date retries, RN-VALID-013).
+            Body for `POST /v1/validate` for a manual SPEI validation; requires `tracking_key` or `numeric_reference`, and exactly one of the two ways to give the account: `beneficiary_account` or `candidate_accounts`. `send_date` is conditionally optional: when missing or unusable, the service tries candidate dates (date retries, RN-VALID-013). Accepts the JSON:API envelope `{ data: { attributes: {...} } }` or a flat object.
       properties:
         send_date:
           type: string
@@ -20503,11 +20978,11 @@ components:
           - beneficiary_account
           - candidate_accounts
       description: |
-        Cuerpo de `POST /v1/validate-ocr` con el comprobante en `image` o `image_url`; exige al menos uno de ambos campos. `beneficiary_account` y `candidate_accounts` no pueden ir juntas.
+        Cuerpo de `POST /v1/validate-ocr` con el comprobante en `image` o `image_url`; exige al menos uno de ambos campos. `beneficiary_account` y `candidate_accounts` no pueden ir juntas. Acepta envoltorio JSON:API `{ data: { attributes: {...} } }` o un objeto plano.
       x-translations:
         en:
           description: |
-            Body for `POST /v1/validate-ocr` with the receipt in `image` or `image_url`; requires at least one of the two fields. `beneficiary_account` and `candidate_accounts` cannot be sent together.
+            Body for `POST /v1/validate-ocr` with the receipt in `image` or `image_url`; requires at least one of the two fields. `beneficiary_account` and `candidate_accounts` cannot be sent together. Accepts the JSON:API envelope `{ data: { attributes: {...} } }` or a flat object.
       properties:
         image:
           type: string
@@ -20850,6 +21325,15 @@ components:
               x-translations:
                 en:
                   description: Verdict reported by Banxico.
+            error_code:
+              type:
+                - string
+                - 'null'
+              description: 'Código del fallo que cerró la validación (`captcha`, `rate_limit_exhausted`, `preflight_failed`, …). `null` cuando la validación no cerró en error o el motivo no quedó registrado. La lista lo usa para distinguir una falla temporal de un error de cliente: captcha y rate-limit siguen como «Falla temporal»; el resto de códigos se pintan como «Datos por corregir».'
+              x-translations:
+                en:
+                  description: 'Code of the failure that closed the validation (`captcha`, `rate_limit_exhausted`, `preflight_failed`, …). `null` when the validation did not close in error or no cause was recorded. The list uses it to tell a temporary failure apart from a client error: captcha and rate-limit stay as "Temporary failure"; any other code renders as "Needs correction".'
+              example: preflight_failed
             validation_type:
               type: string
               enum:
@@ -21253,10 +21737,10 @@ components:
                 Identifier of the outbound route used to query Banxico.
     UpdateValidationRetryPolicyRequest:
       type: object
-      description: Cuerpo de `PUT /v1/validations/{id}/retry-policy`.
+      description: 'Cuerpo de `PUT /v1/validations/{id}/retry-policy`. Acepta envoltorio JSON:API `{ data: { attributes: {...} } }` o un objeto plano.'
       x-translations:
         en:
-          description: Body of `PUT /v1/validations/{id}/retry-policy`.
+          description: 'Body of `PUT /v1/validations/{id}/retry-policy`. Accepts the JSON:API envelope `{ data: { attributes: {...} } }` or a flat object.'
       required:
         - retry_policy
       properties:
@@ -22212,18 +22696,18 @@ components:
                   type: string
                   pattern: ^(\d{5})?$
                   maxLength: 5
-                  description: 'Código SPEI (5 dígitos) del banco resuelto. Es la cadena vacía (`""`) cuando la cuenta no tiene un banco conocido: una tarjeta cuyo BIN no está en el directorio. En ese caso `bank_name` trae un texto de relleno en el idioma de la petición.'
+                  description: 'Código SPEI (5 dígitos) del banco resuelto. En las altas nuevas siempre es un participante vigente: una tarjeta de BIN desconocido, sin código o con código huérfano no se da de alta (422 `bank_not_in_spei_catalog`). La cadena vacía (`""`) queda sólo en las filas viejas que ya la tenían; en ese caso `bank_name` trae un texto de relleno en el idioma de la petición.'
                   example: '40012'
                   x-translations:
                     en:
-                      description: 'SPEI code (5 digits) of the resolved bank. It is the empty string (`""`) when the account has no known bank: a card whose BIN is not in the directory. In that case `bank_name` carries a placeholder text in the language of the request.'
+                      description: 'SPEI code (5 digits) of the resolved bank. New signups always carry a current participant: a card with an unknown BIN, no code, or an orphaned code is not registered (422 `bank_not_in_spei_catalog`). The empty string (`""`) remains only on legacy rows that already had it; in that case `bank_name` carries a placeholder text in the language of the request.'
                 bank_name:
                   type: string
-                  description: Nombre oficial del banco, resuelto a partir de su `bank_code`. Con un `bank_code` vacío es un texto de relleno («BIN no reconocido (411111)»), que se traduce al idioma de la petición.
+                  description: Nombre oficial del banco, resuelto a partir de su `bank_code`. Con un `bank_code` vacío (sólo en filas viejas) es un texto de relleno («BIN no reconocido (411111)»), que se traduce al idioma de la petición.
                   example: BBVA MEXICO
                   x-translations:
                     en:
-                      description: Official name of the bank, resolved from its `bank_code`. With an empty `bank_code` it is a placeholder text ("Unrecognized BIN (411111)"), translated into the language of the request.
+                      description: Official name of the bank, resolved from its `bank_code`. With an empty `bank_code` (legacy rows only) it is a placeholder text ("Unrecognized BIN (411111)"), translated into the language of the request.
                 label:
                   type:
                     - string
@@ -22254,10 +22738,10 @@ components:
                       description: Date and time, in ISO 8601 UTC, of creation.
     ListBeneficiariesResponse:
       type: object
-      description: 'Respuesta de `GET /v1/beneficiaries`: las cuentas beneficiarias del usuario autenticado, en un arreglo plano y sin paginar. El parámetro `?with_archived` decide cuáles entran.'
+      description: 'Respuesta de `GET /v1/beneficiaries`: las cuentas beneficiarias del usuario autenticado, en una página (`page`/`per_page`, tope 100) con `meta.pagination`. Los parámetros `?q`, `?banks`, `?date` y `?with_archived` deciden cuáles entran.'
       x-translations:
         en:
-          description: 'Response for `GET /v1/beneficiaries`: the authenticated user’s beneficiary accounts, as a flat array with no pagination. The `?with_archived` parameter decides which ones are included.'
+          description: 'Response for `GET /v1/beneficiaries`: the authenticated user’s beneficiary accounts, as one page (`page`/`per_page`, capped at 100) with `meta.pagination`. The `?q`, `?banks`, `?date`, and `?with_archived` parameters decide which ones are included.'
       allOf:
         - $ref: '#/components/schemas/SuccessEnvelope'
         - type: object
@@ -22270,19 +22754,21 @@ components:
           properties:
             meta:
               type: object
-              description: Metadatos de la respuesta y cupo del plan activo.
+              description: Metadatos de la respuesta, cupo del plan activo y paginación.
               x-translations:
                 en:
-                  description: Response metadata and active-plan allowance.
+                  description: Response metadata, active-plan allowance, and pagination.
               properties:
                 plan_cap:
                   $ref: '#/components/schemas/BeneficiaryCapacity'
+                pagination:
+                  $ref: '#/components/schemas/PagePagination'
             data:
               type: array
-              description: Lista plana de beneficiarios del usuario.
+              description: Página de beneficiarios del usuario.
               x-translations:
                 en:
-                  description: Flat list of the user's beneficiaries.
+                  description: Page of the user's beneficiaries.
               items:
                 $ref: '#/components/schemas/Beneficiary'
     CreateBeneficiaryRequest:
@@ -23557,6 +24043,92 @@ components:
                 x-translations:
                   en:
                     description: Number of validations consumed in that month.
+    ApiRequest:
+      type: object
+      description: Entrada del registro de peticiones con clave de API del usuario.
+      x-translations:
+        en:
+          description: User's API key request log entry.
+      properties:
+        method:
+          type: string
+          enum:
+            - GET
+            - POST
+            - PUT
+            - PATCH
+            - DELETE
+          description: Verbo HTTP de la petición. Uno de `GET`, `POST`, `PUT`, `PATCH` o `DELETE`.
+          example: POST
+          x-translations:
+            en:
+              description: HTTP verb of the request. One of `GET`, `POST`, `PUT`, `PATCH` or `DELETE`.
+        endpoint:
+          type: string
+          description: Ruta normalizada de la petición, sin la cadena de consulta.
+          example: /v1/validate
+          x-translations:
+            en:
+              description: Normalized request path, without the query string.
+        response_status:
+          type: integer
+          minimum: 100
+          maximum: 599
+          description: Código de estado HTTP con el que respondió la API.
+          example: 200
+          x-translations:
+            en:
+              description: HTTP status code the API responded with.
+        processing_time_ms:
+          type: integer
+          minimum: 0
+          description: Duración del handler, en milisegundos.
+          example: 1250
+          x-translations:
+            en:
+              description: Handler duration, in milliseconds.
+        is_playground:
+          type: boolean
+          description: '`true` cuando la petición se hizo en el banco de pruebas (Playground).'
+          example: false
+          x-translations:
+            en:
+              description: '`true` when the request was made in the test bench (Playground).'
+        created_at:
+          $ref: '#/components/schemas/TimestampUTC'
+    ListApiRequestsResponse:
+      type: object
+      description: 'Respuesta de `GET /v1/api/requests`: las peticiones con clave de API del usuario autenticado, en una página (`page`/`per_page`, tope 100) con `meta.pagination`.'
+      x-translations:
+        en:
+          description: 'Response for `GET /v1/api/requests`: the authenticated user''s API key requests, as one page (`page`/`per_page`, capped at 100) with `meta.pagination`.'
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - type: object
+          description: Cuerpo específico de la respuesta del listado de peticiones con clave de API.
+          x-translations:
+            en:
+              description: Schema body specific to the API key requests listing response.
+          required:
+            - data
+          properties:
+            meta:
+              type: object
+              description: Metadatos de la respuesta y paginación.
+              x-translations:
+                en:
+                  description: Response metadata and pagination.
+              properties:
+                pagination:
+                  $ref: '#/components/schemas/PagePagination'
+            data:
+              type: array
+              description: Página de peticiones con clave de API del usuario.
+              x-translations:
+                en:
+                  description: Page of the user's API key requests.
+              items:
+                $ref: '#/components/schemas/ApiRequest'
     DashboardSummary:
       type: object
       description: |
@@ -23642,13 +24214,13 @@ components:
             onboarding_milestones_completed:
               type: integer
               minimum: 0
-              maximum: 4
+              maximum: 3
               description: |
-                Cantidad de hitos completados del wizard `/comenzar`: (1) existe al menos una validación OCR no retirada, (2) existe al menos una validación manual no retirada, (3) existe al menos un beneficiario activo y (4) se cumplen a la vez (1) y (2). Total máximo: `4`.
+                Cantidad de hitos completados del wizard `/comenzar`: (1) existe al menos un beneficiario activo, (2) existe al menos una validación OCR no retirada y (3) se cumplen a la vez (1) y (2). Total máximo: `3`.
               x-translations:
                 en:
                   description: |
-                    Number of milestones completed in the `/comenzar` wizard: (1) at least one non-withdrawn OCR validation exists, (2) at least one non-withdrawn manual validation exists, (3) at least one active beneficiary exists, and (4) both (1) and (2) are met. Maximum: `4`.
+                    Number of milestones completed in the `/comenzar` wizard: (1) at least one active beneficiary exists, (2) at least one non-withdrawn OCR validation exists, and (3) both (1) and (2) are met. Maximum: `3`.
               example: 0
         relationships:
           type: object
@@ -27099,6 +27671,49 @@ components:
                       description: '`true` because, if there is no active subscription, the server assigns the default plan before responding.'
                 quota:
                   $ref: '#/components/schemas/BillingSubscriptionQuotaMeta'
+                checkout_session:
+                  type: object
+                  description: Verificación de la sesión de Checkout (R-U1). Solo presente cuando la petición trae `?session_id=`. `verified` es `true` solo cuando el intento es de esta cuenta y está `completed` por webhook, y la suscripción activa es de Stripe, vigente y del mismo plan que el intento.
+                  x-translations:
+                    en:
+                      description: Checkout Session verification (R-U1). Only present when the request carries `?session_id=`. `verified` is `true` only when the attempt belongs to this account and is `completed` via webhook, and the active subscription is from Stripe, current, and on the same plan as the attempt.
+                  properties:
+                    session_id:
+                      type: string
+                      description: La sesión verificada, tal como llegó en la petición.
+                      example: cs_test_a1B2c3D4e5F6g7H8i9J0kL
+                      x-translations:
+                        en:
+                          description: The verified session, as received in the request.
+                    status:
+                      type: string
+                      enum:
+                        - completed
+                        - open
+                        - expired
+                        - unknown
+                        - invalid
+                      description: 'Estado del intento de pago: `completed` (pago confirmado por webhook), `open` (aún sin confirmar), `expired` (sesión caducada sin pago), `unknown` (la sesión no es de esta cuenta o no existe), `invalid` (el formato no es el de una sesión de Checkout).'
+                      example: completed
+                      x-translations:
+                        en:
+                          description: 'Payment attempt state: `completed` (payment confirmed by webhook), `open` (not yet confirmed), `expired` (session expired unpaid), `unknown` (the session is not this account''s or does not exist), `invalid` (not a Checkout Session format).'
+                    plan_slug:
+                      type:
+                        - string
+                        - 'null'
+                      description: Plan del intento de pago (`null` cuando el intento no lo guardó; entonces la verificación solo exige fuente y estado).
+                      example: personal
+                      x-translations:
+                        en:
+                          description: Plan of the payment attempt (`null` when the attempt did not store one; verification then only requires source and state).
+                    verified:
+                      type: boolean
+                      description: '`true` solo cuando la suscripción activa ya refleja ESTA compra.'
+                      example: true
+                      x-translations:
+                        en:
+                          description: '`true` only when the active subscription already reflects THIS purchase.'
     WebhookValidationEventAttributes:
       type: object
       required:
@@ -28391,11 +29006,11 @@ components:
             $ref: '#/components/schemas/ValidationQueued'
     ValidationNotModified:
       description: |
-        El `etag_version` y `status` no cambiaron desde el `If-None-Match` enviado. La respuesta no tiene cuerpo.
+        El `etag_version`, el `status` y `beneficiary_saved` no cambiaron desde el `If-None-Match` enviado. La respuesta no tiene cuerpo.
       x-translations:
         en:
           description: |
-            The `etag_version` and `status` have not changed since the `If-None-Match` sent. The response has no body.
+            The `etag_version`, `status`, and `beneficiary_saved` have not changed since the `If-None-Match` sent. The response has no body.
       headers:
         ETag:
           schema:
@@ -28466,6 +29081,18 @@ components:
         en:
           description: |
             Optional client-generated key (Stripe-style) that guarantees the request is processed **exactly once** within a 24-hour TTL. The scope is `(user_id, endpoint, key)`. Retries with the same key and the same body return the byte-for-byte cached response with the `Idempotent-Replayed: true` header, without consuming rate-limit quota, without re-firing webhooks, and without creating a new `validations` row. Same key with a different body → 422 `idempotency_key_reused`. Same key with an in-flight request → 409 `idempotency_key_in_progress`. `5xx`, `429`, `408`, `401` and `403` responses are not cached (retries with the same key are processed for real); the other `4xx` responses (`400`, `404`, `409`, `422`) are cached and replayed. Format: 1–255 characters, alphanumeric + `_` + `-`.
+    ViewAsHeader:
+      name: X-View-As
+      in: header
+      required: false
+      schema:
+        type: string
+        description: Pase de sólo lectura para ver el detalle como lo ve su dueño.
+        example: eyJhbGciOiJIUzI1NiJ9.e30.sig
+      description: Pase de sólo lectura para ver el detalle de una validación como lo ve su dueño, emitido desde el panel de administración. La API responde lo que respondería al dueño, sólo en lecturas (`GET`/`HEAD`) de las rutas del detalle; cualquier escritura se rechaza con `403` `view_as_read_only`. Un pase de otra sesión o caducado responde `401` (`view_as_invalid`, `view_as_expired`); sin el permiso responde `403` (`view_as_forbidden`); una ruta fuera de la lista responde `403` (`view_as_route_not_allowed`).
+      x-translations:
+        en:
+          description: Read-only pass to view a validation detail as its owner sees it, issued from the administration panel. The API answers what it would answer to the owner, only on reads (`GET`/`HEAD`) of the detail routes; any write is rejected with `403` `view_as_read_only`. A pass from another session or an expired one responds `401` (`view_as_invalid`, `view_as_expired`); without the permission it responds `403` (`view_as_forbidden`); a route outside the list responds `403` (`view_as_route_not_allowed`).
     AsyncQueryParam:
       name: async
       in: query
