@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.383.0
+  version: 1.386.16
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -3276,20 +3276,20 @@ paths:
             type: string
             format: date
           example: '2025-01-01'
-          description: Filtro — Fecha inicial inclusiva, aplicada sobre la creación de la validación. Enviarlo como lista (`from[]=`) devuelve un estado HTTP `422` con `invalid_filter`.
+          description: Filtro — Fecha inicial (`YYYY-MM-DD`) en la zona horaria del usuario autenticado, aplicada sobre la creación de la validación. Enviarlo como lista (`from[]=`) devuelve un estado HTTP `422` con `invalid_filter`.
           x-translations:
             en:
-              description: Inclusive start date, applied to the validation creation date. Sending it as a list (`from[]=`) returns HTTP status `422` with `invalid_filter`.
+              description: Start date (`YYYY-MM-DD`) in the authenticated user's time zone, applied to the validation creation date. Sending it as a list (`from[]=`) returns HTTP status `422` with `invalid_filter`.
         - name: to
           in: query
           schema:
             type: string
             format: date
           example: '2025-03-31'
-          description: Filtro — Fecha final inclusiva, aplicada sobre la creación de la validación. Enviarlo como lista (`to[]=`) devuelve un estado HTTP `422` con `invalid_filter`.
+          description: Filtro — Fecha final (`YYYY-MM-DD`) en la zona horaria del usuario autenticado, día completo incluido, aplicada sobre la creación de la validación. Enviarlo como lista (`to[]=`) devuelve un estado HTTP `422` con `invalid_filter`.
           x-translations:
             en:
-              description: Inclusive end date, applied to the validation creation date. Sending it as a list (`to[]=`) returns HTTP status `422` with `invalid_filter`.
+              description: End date (`YYYY-MM-DD`) in the authenticated user's time zone, full day included, applied to the validation creation date. Sending it as a list (`to[]=`) returns HTTP status `422` with `invalid_filter`.
         - name: search
           in: query
           schema:
@@ -3658,20 +3658,20 @@ paths:
             type: string
             format: date
           example: '2025-01-01'
-          description: Filtro — Fecha inicial inclusiva, aplicada sobre la creación de la validación.
+          description: Filtro — Fecha inicial (`YYYY-MM-DD`) en la zona horaria del usuario autenticado, aplicada sobre la creación de la validación.
           x-translations:
             en:
-              description: Inclusive start date, applied to the validation creation date.
+              description: Start date (`YYYY-MM-DD`) in the authenticated user's time zone, applied to the validation creation date.
         - name: to
           in: query
           schema:
             type: string
             format: date
           example: '2025-03-31'
-          description: Filtro — Fecha final inclusiva, aplicada sobre la creación de la validación.
+          description: Filtro — Fecha final (`YYYY-MM-DD`) en la zona horaria del usuario autenticado, día completo incluido, aplicada sobre la creación de la validación.
           x-translations:
             en:
-              description: Inclusive end date, applied to the validation creation date.
+              description: End date (`YYYY-MM-DD`) in the authenticated user's time zone, full day included, applied to the validation creation date.
         - name: search
           in: query
           schema:
@@ -3954,7 +3954,7 @@ paths:
         - Validations
       summary: Exportar validaciones
       description: |-
-        Descarga en un archivo las validaciones que cumplen los filtros.
+        Descarga en un archivo las validaciones que cumplen los filtros. La columna de fecha va en la zona horaria del perfil de quien descarga y el encabezado la nombra.
 
         {% concept slug="exports-and-formats" %}El formato se elige{% /concept %} con `format`: `csv` de forma predeterminada, o `xlsx`.
 
@@ -4008,20 +4008,20 @@ paths:
             type: string
             format: date
           example: '2025-01-01'
-          description: Filtro — Fecha inicial inclusiva, aplicada sobre la creación de la validación.
+          description: Filtro — Fecha inicial (`YYYY-MM-DD`) en la zona horaria del usuario autenticado, aplicada sobre la creación de la validación.
           x-translations:
             en:
-              description: Inclusive start date, applied to the validation creation date.
+              description: Start date (`YYYY-MM-DD`) in the authenticated user's time zone, applied to the validation creation date.
         - name: to
           in: query
           schema:
             type: string
             format: date
           example: '2025-03-31'
-          description: Filtro — Fecha final inclusiva, aplicada sobre la creación de la validación.
+          description: Filtro — Fecha final (`YYYY-MM-DD`) en la zona horaria del usuario autenticado, día completo incluido, aplicada sobre la creación de la validación.
           x-translations:
             en:
-              description: Inclusive end date, applied to the validation creation date.
+              description: End date (`YYYY-MM-DD`) in the authenticated user's time zone, full day included, applied to the validation creation date.
         - name: search
           in: query
           schema:
@@ -4233,7 +4233,7 @@ paths:
         en:
           summary: Export validations
           description: |-
-            Downloads to a file the validations matching the filters.
+            Downloads to a file the validations matching the filters. The date column is in the downloader's profile time zone and the header names it.
 
             {% concept slug="exports-and-formats" %}The format is chosen{% /concept %} with `format`: `csv` by default, or `xlsx`.
 
@@ -7346,7 +7346,7 @@ paths:
         - Beneficiaries
       summary: Exportar los beneficiarios de la cuenta de usuario
       description: |-
-        Descarga las cuentas beneficiarias del usuario autenticado como archivo, usa el mismo filtro `with_archived` que `GET /v1/beneficiaries`.
+        Descarga las cuentas beneficiarias del usuario autenticado como archivo, usa el mismo filtro `with_archived` que `GET /v1/beneficiaries`. La columna de fecha va en la zona horaria del perfil de quien descarga y el encabezado la nombra.
 
         El formato de descarga se elige con `?format` (`csv` por defecto, `xlsx` como alternativa). El tope de filas es de 100 000, y `?limit` sirve para pedir menos, nunca más.
 
@@ -7430,10 +7430,10 @@ paths:
               schema:
                 type: string
                 format: binary
-                description: 'Archivo CSV. Abre con un bloque de cabecera (razón social, soporte, fecha de generación y folio) y una línea en blanco; después vienen los encabezados en el idioma de la petición (en español: Alias, Cuenta, Tipo, Banco, Código Banco, Estado, Fecha Creación (UTC)) y las filas. El número de cuenta va prefijado con apóstrofe para forzar Excel a tratarlo como texto (no notación científica).'
+                description: 'Archivo CSV. Abre con un bloque de cabecera (razón social, soporte, fecha de generación y folio) y una línea en blanco; después vienen los encabezados en el idioma de la petición (en español: Alias, Cuenta, Tipo, Banco, Código Banco, Estado, Fecha de creación ({zona})) y las filas. El número de cuenta va prefijado con apóstrofe para forzar Excel a tratarlo como texto (no notación científica).'
                 x-translations:
                   en:
-                    description: 'CSV file. It opens with a header block (legal name, support, generation date, and folio) and a blank line; then come the column headers in the request language (in Spanish: Alias, Cuenta, Tipo, Banco, Código Banco, Estado, Fecha Creación (UTC)) and the rows. The account number is prefixed with an apostrophe to force Excel to treat it as text (no scientific notation).'
+                    description: 'CSV file. It opens with a header block (legal name, support, generation date, and folio) and a blank line; then come the column headers in the request language (in Spanish: Alias, Cuenta, Tipo, Banco, Código Banco, Estado, Fecha de creación ({zona})) and the rows. The account number is prefixed with an apostrophe to force Excel to treat it as text (no scientific notation).'
             application/octet-stream:
               schema:
                 type: string
@@ -7540,10 +7540,10 @@ paths:
             type: string
             format: date
           example: '2026-04-01'
-          description: Filtro — Día de alta (`YYYY-MM-DD`). Una fecha imposible se ignora.
+          description: Filtro — Día de alta (`YYYY-MM-DD`) en la zona horaria del usuario autenticado. Una fecha imposible se ignora.
           x-translations:
             en:
-              description: Creation day (`YYYY-MM-DD`). An impossible date is ignored.
+              description: Creation day (`YYYY-MM-DD`) in the authenticated user's time zone. An impossible date is ignored.
         - name: with_archived
           in: query
           required: false
@@ -10341,7 +10341,8 @@ paths:
         Descarga el registro de actividad API del usuario autenticado.
 
         El formato se elige con `format` (`csv` de forma predeterminada, o `xlsx`), y
-        el rango lo acotan `from` y `to`, las dos inclusive.
+        el rango lo acotan `from` y `to` como días completos en la zona horaria del
+        usuario autenticado. La columna de fecha va en la zona horaria del perfil de quien descarga y el encabezado la nombra.
 
         {% callout type="note" %}
         La descarga trae como mucho 100 000 filas. `limit` sólo sirve para bajar ese
@@ -10377,10 +10378,10 @@ paths:
           example: 500
         - name: from
           in: query
-          description: Fecha inicial (inclusiva) del rango a exportar, en formato ISO 8601 (YYYY-MM-DD).
+          description: Fecha inicial (YYYY-MM-DD) del rango a exportar, en la zona horaria del usuario autenticado.
           x-translations:
             en:
-              description: Start date (inclusive) of the range to export, in ISO 8601 format (YYYY-MM-DD).
+              description: Start date (YYYY-MM-DD) of the range to export, in the authenticated user's time zone.
           schema:
             type: string
             format: date
@@ -10388,10 +10389,10 @@ paths:
           example: '2026-05-01'
         - name: to
           in: query
-          description: Fecha final (inclusiva) del rango a exportar, en formato ISO 8601 (YYYY-MM-DD).
+          description: Fecha final (YYYY-MM-DD) del rango a exportar, en la zona horaria del usuario autenticado, día completo incluido.
           x-translations:
             en:
-              description: End date (inclusive) of the range to export, in ISO 8601 format (YYYY-MM-DD).
+              description: End date (YYYY-MM-DD) of the range to export, in the authenticated user's time zone, full day included.
           schema:
             type: string
             format: date
@@ -10434,7 +10435,8 @@ paths:
             Downloads the authenticated user's API activity log.
 
             The format is chosen with `format` (`csv` by default, or `xlsx`), and the
-            range is bounded by `from` and `to`, both inclusive.
+            range is bounded by `from` and `to` as full days in the authenticated
+            user's time zone. The date column is in the downloader's profile time zone and the header names it.
 
             {% callout type="note" %}
             The download carries at most 100,000 rows. `limit` only serves to lower
@@ -12562,7 +12564,7 @@ paths:
       tags:
         - Webhooks
       summary: Exportar las entregas de un endpoint webhook como CSV o XLSX
-      description: Descarga hasta 100 000 registros del historial de entregas de un endpoint específico, en formato `CSV` o `XLSX`.
+      description: Descarga hasta 100 000 registros del historial de entregas de un endpoint específico, en formato `CSV` o `XLSX`. La columna de fecha va en la zona horaria del perfil de quien descarga y el encabezado la nombra.
       operationId: exportWebhookDeliveries
       externalDocs:
         url: https://docs.veriko.mx/how-to/set-up-webhooks
@@ -12658,7 +12660,7 @@ paths:
           summary: Export endpoint deliveries as CSV or XLSX
           description: |-
             Downloads up to 100,000 records of a specific webhook endpoint's delivery history.\
-            Download formats: `csv` or `xlsx`.
+            Download formats: `csv` or `xlsx`. The date column is in the downloader's profile time zone and the header names it.
       security:
         - ApiKeyAuth: []
   /webhooks/{id}/regenerate-secret:
@@ -12982,20 +12984,20 @@ paths:
             type: string
             format: date-time
           example: '2026-10-01T00:00:00Z'
-          description: Filtro — Entregas creadas desde este momento, incluido. Acepta fecha (`2026-10-01`, medianoche UTC) o fecha y hora ISO 8601 con zona.
+          description: Filtro — Entregas creadas desde este momento, incluido. Acepta fecha (`2026-10-01`, día completo en la zona horaria del usuario autenticado) o fecha y hora ISO 8601 con zona.
           x-translations:
             en:
-              description: Deliveries created from this moment on, inclusive. Takes a date (`2026-10-01`, UTC midnight) or an ISO 8601 date-time with its offset.
+              description: Deliveries created from this moment on, inclusive. Takes a date (`2026-10-01`, full day in the authenticated user's time zone) or an ISO 8601 date-time with its offset.
         - name: to
           in: query
           schema:
             type: string
             format: date-time
-          example: '2026-10-15T23:59:59Z'
-          description: Filtro — Entregas creadas hasta este momento, incluido. Una fecha sola llega al final de ese día en UTC.
+          example: '2026-10-16T00:00:00Z'
+          description: 'Filtro — Entregas creadas hasta este momento: una fecha sola es el día completo en la zona horaria del usuario autenticado; un instante ISO 8601 con zona es exclusivo.'
           x-translations:
             en:
-              description: Deliveries created up to this moment, inclusive. A bare date reaches the end of that day in UTC.
+              description: 'Deliveries created up to this moment: a bare date is the full day in the authenticated user''s time zone; an ISO 8601 instant with its offset is exclusive.'
         - name: min_attempt
           in: query
           schema:
@@ -13090,7 +13092,7 @@ paths:
       summary: Exportar todas las entregas webhook como CSV o XLSX
       description: |-
         Descarga el historial de entregas de **todos** los endpoints de la cuenta de usuario en
-        un archivo, con los mismos filtros y la misma búsqueda (`q`) que el listado.
+        un archivo, con los mismos filtros y la misma búsqueda (`q`) que el listado. La columna de fecha va en la zona horaria del perfil de quien descarga y el encabezado la nombra.
 
         {% concept slug="exports-and-formats" %}El formato se elige{% /concept %} con `?format` —`csv` por defecto, `xlsx` como
         alternativa— y el tope es de 100 000 filas, que `?limit` puede bajar.
@@ -13217,20 +13219,20 @@ paths:
             type: string
             format: date-time
           example: '2026-10-01T00:00:00Z'
-          description: Filtro — Entregas creadas desde este momento, incluido. Acepta fecha (`2026-10-01`, medianoche UTC) o fecha y hora ISO 8601 con zona.
+          description: Filtro — Entregas creadas desde este momento, incluido. Acepta fecha (`2026-10-01`, día completo en la zona horaria del usuario autenticado) o fecha y hora ISO 8601 con zona.
           x-translations:
             en:
-              description: Deliveries created from this moment on, inclusive. Takes a date (`2026-10-01`, UTC midnight) or an ISO 8601 date-time with its offset.
+              description: Deliveries created from this moment on, inclusive. Takes a date (`2026-10-01`, full day in the authenticated user's time zone) or an ISO 8601 date-time with its offset.
         - name: to
           in: query
           schema:
             type: string
             format: date-time
-          example: '2026-10-15T23:59:59Z'
-          description: Filtro — Entregas creadas hasta este momento, incluido. Una fecha sola llega al final de ese día en UTC.
+          example: '2026-10-16T00:00:00Z'
+          description: 'Filtro — Entregas creadas hasta este momento: una fecha sola es el día completo en la zona horaria del usuario autenticado; un instante ISO 8601 con zona es exclusivo.'
           x-translations:
             en:
-              description: Deliveries created up to this moment, inclusive. A bare date reaches the end of that day in UTC.
+              description: 'Deliveries created up to this moment: a bare date is the full day in the authenticated user''s time zone; an ISO 8601 instant with its offset is exclusive.'
         - name: min_attempt
           in: query
           schema:
@@ -13313,7 +13315,7 @@ paths:
           summary: Export all deliveries as CSV or XLSX
           description: |-
             Downloads the delivery history of **every** endpoint on the account as a
-            file, under the same filters and text search (`q`) as the list.
+            file, under the same filters and text search (`q`) as the list. The date column is in the downloader's profile time zone and the header names it.
 
             {% concept slug="exports-and-formats" %}The format is
             chosen{% /concept %} with `?format`: `csv` by default, `xlsx` as the
@@ -13969,7 +13971,8 @@ paths:
       summary: Obtener el mapa de calor de validaciones por día y hora
       description: |-
         Devuelve las validaciones del usuario agrupadas por día de la semana y hora
-        del día, para los últimos `days` días (máximo 90).
+        del día en la zona horaria local de quien mira, para los últimos `days`
+        días (máximo 90).
 
         Sólo se devuelven las combinaciones con al menos una validación: el cliente
         rellena la rejilla de 7×24 poniendo a cero las celdas que falten.
@@ -14016,8 +14019,8 @@ paths:
         en:
           summary: Validation heatmap by day and hour
           description: |-
-            Returns the user's validations grouped by day of week and hour of day,
-            over the last `days` days (max 90).
+            Returns the user's validations grouped by day of week and hour of day
+            in the viewer's local timezone, over the last `days` days (max 90).
 
             Only combinations with at least one validation are returned: the client
             fills in the 7×24 grid with the missing cells at zero.
@@ -14106,9 +14109,14 @@ paths:
 
         El tamaño del intervalo varía con el rango:
 
-        - `24h`: por hora.
-        - `7d` y `30d`: por día.
-        - `90d`: por semana (con inicio en lunes).
+        - `24h`: por hora; la llave `bucket` es el instante UTC que abre la hora (`YYYY-MM-DD HH:00`).
+        - `7d` y `30d`: por día local de quien mira (`bucket` = `YYYY-MM-DD` local).
+        - `90d`: por semana local de quien mira, con inicio en lunes (`bucket` = el lunes local).
+
+        La ventana se alinea al calendario local de quien mira: `7d` y `30d` son
+        días locales completos incluido hoy, y `90d` son las últimas 13 semanas
+        locales incluida la actual (entre 85 y 91 días según el día de la
+        semana). `24h` es la ventana rodante de las últimas 24 horas.
 
         La métrica `volume` desglosa entre validaciones manuales (`direct`) y por OCR (`ocr`).
 
@@ -14130,13 +14138,13 @@ paths:
             default: 7d
           example: 7d
           description: |-
-            Filtro — Ventana temporal que cubre la serie: `24h` (últimas 24 horas), `7d` (últimos 7 días), `30d` (últimos 30 días) o `90d` (últimos 90 días).
+            Filtro — Ventana temporal que cubre la serie: `24h` (últimas 24 horas), `7d` (últimos 7 días locales incluido hoy), `30d` (últimos 30 días locales incluido hoy) o `90d` (últimas 13 semanas locales incluida la actual).
 
             El tamaño del intervalo se ajusta a la ventana, de modo que dos consultas con ventanas distintas no son comparables punto por punto.
           x-translations:
             en:
               description: |-
-                Filter — Time window covered by the series: `24h` (last 24 hours), `7d` (last 7 days), `30d` (last 30 days), or `90d` (last 90 days).
+                Filter — Time window covered by the series: `24h` (last 24 hours), `7d` (last 7 local days including today), `30d` (last 30 local days including today), or `90d` (last 13 local weeks including the current one). The window aligns to the viewer's local calendar.
 
                 The interval size scales with the window, so two queries over different windows are not comparable point by point.
         - name: metric
@@ -14193,9 +14201,14 @@ paths:
 
             The interval size varies with the range:
 
-            - `24h`: hourly.
-            - `7d` and `30d`: daily.
-            - `90d`: weekly, starting on Monday.
+            - `24h`: hourly; the `bucket` key is the UTC instant that starts the hour (`YYYY-MM-DD HH:00`).
+            - `7d` and `30d`: by the viewer's local day (`bucket` = local `YYYY-MM-DD`).
+            - `90d`: by the viewer's local week, starting on Monday (`bucket` = the local Monday).
+
+            The window aligns to the viewer's local calendar: `7d` and `30d` are
+            whole local days including today, and `90d` is the last 13 local
+            weeks including the current one (between 85 and 91 days depending on
+            the day of the week). `24h` is the rolling window of the last 24 hours.
 
             The `volume` metric breaks down into manual (`direct`) and OCR (`ocr`) validations.
 
@@ -14379,10 +14392,10 @@ paths:
         - name: month
           in: query
           required: true
-          description: Mes a consultar en formato `YYYY-MM`.
+          description: Mes a consultar en formato `YYYY-MM`. El mes se corta en la zona horaria de quien consulta.
           x-translations:
             en:
-              description: Month to query in `YYYY-MM` format.
+              description: Month to query in `YYYY-MM` format. The month is cut in the time zone of whoever is querying.
           schema:
             type: string
             pattern: ^\d{4}-\d{2}$
@@ -14588,10 +14601,10 @@ paths:
         - name: month
           in: query
           required: true
-          description: Mes del estado de cuenta en formato `YYYY-MM`.
+          description: Mes del estado de cuenta en formato `YYYY-MM`. El mes se corta en la zona horaria del dueño de la cuenta. Las horas de la columna Fecha van en esa misma zona, escrita en el encabezado.
           x-translations:
             en:
-              description: Statement month in `YYYY-MM` format.
+              description: Statement month in `YYYY-MM` format. The month is cut in the account owner's time zone. The times in the Date column are in that same time zone, written in the header.
           schema:
             type: string
             pattern: ^\d{4}-\d{2}$
@@ -14907,10 +14920,10 @@ paths:
         - name: month
           in: query
           required: true
-          description: Mes a reportar en formato `YYYY-MM`.
+          description: Mes a reportar en formato `YYYY-MM`. En la vista previa (`format=preview`) el mes se corta en la zona horaria de quien consulta; en la descarga, en la del dueño de la cuenta. Las horas de la columna Fecha van en esa misma zona, escrita en el encabezado.
           x-translations:
             en:
-              description: Month to report in `YYYY-MM` format.
+              description: Month to report in `YYYY-MM` format. In the preview (`format=preview`) the month is cut in the time zone of whoever is querying; in the download, in the account owner's time zone. The times in the Date column are in that same time zone, written in the header.
           schema:
             type: string
             pattern: ^\d{4}-\d{2}$
@@ -15179,10 +15192,10 @@ paths:
         - name: month
           in: query
           required: true
-          description: Mes a reportar en formato `YYYY-MM`.
+          description: Mes a reportar en formato `YYYY-MM`. En la vista previa (`format=preview`) el mes se corta en la zona horaria de quien consulta; en la descarga, en la del dueño de la cuenta. Las horas de las columnas Primera y Última van en esa misma zona, escrita en el encabezado.
           x-translations:
             en:
-              description: Month to report in `YYYY-MM` format.
+              description: Month to report in `YYYY-MM` format. In the preview (`format=preview`) the month is cut in the time zone of whoever is querying; in the download, in the account owner's time zone. The times in the First and Last columns are in that same time zone, written in the header.
           schema:
             type: string
             pattern: ^\d{4}-\d{2}$
@@ -15447,10 +15460,10 @@ paths:
         - name: month
           in: query
           required: true
-          description: Mes a reportar en formato `YYYY-MM`.
+          description: Mes a reportar en formato `YYYY-MM`. En la vista previa (`format=preview`) el mes se corta en la zona horaria de quien consulta; en la descarga, en la del dueño de la cuenta.
           x-translations:
             en:
-              description: Month to report in `YYYY-MM` format.
+              description: Month to report in `YYYY-MM` format. In the preview (`format=preview`) the month is cut in the time zone of whoever is querying; in the download, in the account owner's time zone.
           schema:
             type: string
             pattern: ^\d{4}-\d{2}$
@@ -15709,10 +15722,10 @@ paths:
         - name: month
           in: query
           required: true
-          description: Mes a exportar en formato `YYYY-MM`.
+          description: Mes a exportar en formato `YYYY-MM`. En la vista previa (`format=preview`) el mes se corta en la zona horaria de quien consulta; en la descarga, en la del dueño de la cuenta. La fecha de la columna Fecha (`DD/MM/YYYY`) es el día en esa misma zona, escrita en el encabezado.
           x-translations:
             en:
-              description: Month to export in `YYYY-MM` format.
+              description: Month to export in `YYYY-MM` format. In the preview (`format=preview`) the month is cut in the time zone of whoever is querying; in the download, in the account owner's time zone. The date in the Date column (`DD/MM/YYYY`) is the day in that same time zone, written in the header.
           schema:
             type: string
             pattern: ^\d{4}-\d{2}$
@@ -15980,10 +15993,10 @@ paths:
         - name: from
           in: query
           required: true
-          description: Fecha de inicio (inclusive, `YYYY-MM-DD`).
+          description: Fecha de inicio (`YYYY-MM-DD`) en la zona horaria del dueño de la cuenta (la del usuario autenticado, o la de la cuenta indicada en `user_id`).
           x-translations:
             en:
-              description: Start date (inclusive, `YYYY-MM-DD`).
+              description: Start date (`YYYY-MM-DD`) in the time zone of the account owner (the authenticated user, or the account named in `user_id`).
           schema:
             type: string
             format: date
@@ -15993,10 +16006,10 @@ paths:
         - name: to
           in: query
           required: true
-          description: Fecha de fin (inclusive, `YYYY-MM-DD`). Debe ser ≥ `from`.
+          description: Fecha de fin (`YYYY-MM-DD`) en la zona horaria del dueño de la cuenta (la del usuario autenticado, o la de la cuenta indicada en `user_id`), día completo incluido. Debe ser ≥ `from`.
           x-translations:
             en:
-              description: End date (inclusive, `YYYY-MM-DD`). Must be ≥ `from`.
+              description: End date (`YYYY-MM-DD`) in the time zone of the account owner (the authenticated user, or the account named in `user_id`), full day included. Must be ≥ `from`.
           schema:
             type: string
             format: date
@@ -23926,19 +23939,19 @@ components:
         requests_today:
           type: integer
           minimum: 0
-          description: Cantidad de peticiones del usuario con clave de API en el día calendario actual (UTC).
+          description: Cantidad de peticiones del usuario con clave de API en el día calendario actual en la zona de su perfil.
           example: 42
           x-translations:
             en:
-              description: Number of the user's API key requests on the current calendar day (UTC).
+              description: Number of the user's API key requests on the current calendar day in their profile time zone.
         requests_month:
           type: integer
           minimum: 0
-          description: Cantidad de peticiones del usuario con clave de API en el mes calendario actual (UTC).
+          description: Cantidad de peticiones del usuario con clave de API en el mes calendario actual en la zona de su perfil.
           example: 580
           x-translations:
             en:
-              description: Number of the user's API key requests in the current calendar month (UTC).
+              description: Number of the user's API key requests in the current calendar month in their profile time zone.
         quota:
           $ref: '#/components/schemas/PlanQuotaState'
         recent_requests:
@@ -24165,18 +24178,18 @@ components:
             monthly_validations:
               type: integer
               minimum: 0
-              description: Cantidad de validaciones del mes calendario UTC en curso. Incluye las retiradas y las del banco de pruebas (Playground).
+              description: Cantidad de validaciones del mes calendario en curso en la zona del dueño de la organización. Incluye las retiradas y las del banco de pruebas (Playground).
               x-translations:
                 en:
-                  description: Number of validations in the current UTC calendar month. Includes withdrawn and playground validations.
+                  description: Number of validations in the current calendar month in the organization owner's time zone. Includes withdrawn and playground validations.
               example: 96
             pending_month:
               type: integer
               minimum: 0
-              description: Cantidad de validaciones no retiradas del mes UTC en curso cuyo estado almacenado es `queued` o `processing`.
+              description: Cantidad de validaciones no retiradas del mes en curso en la zona del dueño de la organización cuyo estado almacenado es `queued` o `processing`.
               x-translations:
                 en:
-                  description: Number of non-withdrawn validations in the current UTC month whose stored state is `queued` or `processing`.
+                  description: Number of non-withdrawn validations in the current month in the organization owner's time zone whose stored state is `queued` or `processing`.
               example: 3
             valid_validations:
               type: integer
@@ -26131,19 +26144,19 @@ components:
                     type: integer
                     minimum: 0
                     maximum: 6
-                    description: Día de la semana en UTC (0 = domingo … 6 = sábado).
+                    description: Día de la semana en la zona local de quien mira (0 = domingo … 6 = sábado).
                     x-translations:
                       en:
-                        description: Day of week in UTC (0 = Sunday … 6 = Saturday).
+                        description: Day of week in the viewer's local timezone (0 = Sunday … 6 = Saturday).
                     example: 0
                   hour_of_day:
                     type: integer
                     minimum: 0
                     maximum: 23
-                    description: Hora del día (0–23), en UTC.
+                    description: Hora del día (0–23) en la zona local de quien mira.
                     x-translations:
                       en:
-                        description: Hour of day (0-23), in UTC.
+                        description: Hour of day (0-23) in the viewer's local timezone.
                     example: 0
                   count:
                     type: integer
@@ -26188,19 +26201,19 @@ components:
         today:
           type: integer
           minimum: 0
-          description: Cantidad de validaciones creadas en el día calendario actual (UTC).
+          description: Cantidad de validaciones creadas en el día calendario actual, en la zona horaria del usuario autenticado.
           example: 37
           x-translations:
             en:
-              description: Number of validations created on the current calendar day (UTC).
+              description: Number of validations created on the current calendar day, in the authenticated user's time zone.
         yesterday:
           type: integer
           minimum: 0
-          description: Cantidad de validaciones creadas en el día calendario anterior (UTC).
+          description: Cantidad de validaciones creadas en el día calendario anterior, en la zona horaria del usuario autenticado.
           example: 42
           x-translations:
             en:
-              description: Number of validations created on the previous calendar day (UTC).
+              description: Number of validations created on the previous calendar day, in the authenticated user's time zone.
         success_rate:
           type: number
           minimum: 0
@@ -26296,11 +26309,11 @@ components:
         series:
           type: array
           description: |
-            Puntos de datos ordenados cronológicamente. La forma de cada punto depende de `metric`: para `volume` incluye `bucket`, `total`, `direct`, `ocr`, `valid`, `errored`; para `latency` incluye `bucket`, `p50`, `p95`, `p99`, `avg`.
+            Puntos de datos ordenados cronológicamente. La forma de cada punto depende de `metric`: para `volume` incluye `bucket`, `total`, `direct`, `ocr`, `valid`, `errored`; para `latency` incluye `bucket`, `p50`, `p95`, `p99`, `avg`. La llave `bucket` es el instante UTC que abre la hora en `24h` (`YYYY-MM-DD HH:00`), el día local de quien mira en `7d`/`30d` y el lunes local de su semana en `90d` (ambos `YYYY-MM-DD`).
           x-translations:
             en:
               description: |
-                Data points in chronological order. The shape of each point depends on `metric`: for `volume` it includes `bucket`, `total`, `direct`, `ocr`, `valid`, `errored`; for `latency` it includes `bucket`, `p50`, `p95`, `p99`, `avg`.
+                Data points in chronological order. The shape of each point depends on `metric`: for `volume` it includes `bucket`, `total`, `direct`, `ocr`, `valid`, `errored`; for `latency` it includes `bucket`, `p50`, `p95`, `p99`, `avg`. The `bucket` key is the UTC instant that starts the hour in `24h` (`YYYY-MM-DD HH:00`), the viewer's local day in `7d`/`30d`, and the local Monday of their week in `90d` (both `YYYY-MM-DD`).
           items:
             type: object
             description: Punto de la serie temporal (la forma exacta depende de `metric`).
@@ -26515,10 +26528,10 @@ components:
       properties:
         period:
           type: object
-          description: Rango temporal del resumen (mes calendario completo).
+          description: Rango temporal del resumen (mes calendario completo, en la zona horaria del dueño de la cuenta).
           x-translations:
             en:
-              description: Time range of the summary (full calendar month).
+              description: Time range of the summary (full calendar month, in the account owner's timezone).
           properties:
             month:
               type: string
@@ -26712,11 +26725,11 @@ components:
         daily_breakdown:
           type: array
           description: |
-            Desglose diario con actividad. Los días sin validaciones se omiten.
+            Desglose diario con actividad, agrupado por día en la zona horaria del dueño de la cuenta. Los días sin validaciones se omiten.
           x-translations:
             en:
               description: |
-                Daily breakdown for days with activity. Days with no validations are omitted.
+                Daily breakdown for days with activity, grouped by day in the account owner's timezone. Days with no validations are omitted.
           items:
             type: object
             description: Entrada diaria del desglose financiero (fecha, conteos y volúmenes).
@@ -26725,10 +26738,10 @@ components:
                 description: Daily breakdown entry for finance (date, counts, and volumes).
             properties:
               date:
-                description: Día al que corresponde la fila.
+                description: Día al que corresponde la fila, en la zona horaria del dueño de la cuenta.
                 x-translations:
                   en:
-                    description: Day the row belongs to.
+                    description: Day the row belongs to, in the account owner's timezone.
                 type: string
                 format: date
                 example: '2026-04-15'
@@ -27220,20 +27233,20 @@ components:
           type: string
           format: date
           pattern: ^\d{4}-\d{2}-\d{2}$
-          description: Fecha de inicio (inclusive, `YYYY-MM-DD`).
+          description: Fecha de inicio (`YYYY-MM-DD`) en la zona horaria del dueño de la cuenta (la del usuario autenticado, o la de la cuenta indicada en `user_id`).
           example: '2026-04-01'
           x-translations:
             en:
-              description: Start date (inclusive, `YYYY-MM-DD`).
+              description: Start date (`YYYY-MM-DD`) in the time zone of the account owner (the authenticated user, or the account named in `user_id`).
         to:
           type: string
           format: date
           pattern: ^\d{4}-\d{2}-\d{2}$
-          description: Fecha de fin (inclusive, `YYYY-MM-DD`). Debe ser ≥ `from`.
+          description: Fecha de fin (`YYYY-MM-DD`) en la zona horaria del dueño de la cuenta (la del usuario autenticado, o la de la cuenta indicada en `user_id`), día completo incluido. Debe ser ≥ `from`.
           example: '2026-04-30'
           x-translations:
             en:
-              description: End date (inclusive, `YYYY-MM-DD`). Must be ≥ `from`.
+              description: End date (`YYYY-MM-DD`) in the time zone of the account owner (the authenticated user, or the account named in `user_id`), full day included. Must be ≥ `from`.
         user_id:
           type: string
           format: uuid
