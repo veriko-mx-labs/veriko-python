@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.387.7
+  version: 1.388.2
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -28915,6 +28915,15 @@ components:
             meta:
               version: 1.51.0
               request_id: 2b3c4d5e6f7aa7f6e5d4c3b2
+    NotFound:
+      description: El recurso no existe o no es visible para el cliente
+      x-translations:
+        en:
+          description: The resource does not exist or is not visible to the client
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     ValidationQueuedAccepted:
       description: Validación asíncrona aceptada. Se debe sondear `GET /v1/validations/{id}` hasta uno de los estados terminales (`valid`, `not_found`, `cep_unavailable`, `invalid`, `returned`, `failed`, `error`). `meta.next_poll_after_seconds` indica el intervalo recomendado para el primer sondeo. Sin `?async=1`, esta respuesta llega cuando la consulta a Banxico pasa de 45 segundos, con `meta.async_reason` en `sync_deadline`.
       x-translations:
@@ -29052,15 +29061,6 @@ components:
             meta:
               version: 1.61.0
               request_id: 1a2b3c4d5e6ff6e5d4c3b2a1
-    NotFound:
-      description: El recurso no existe o no es visible para el cliente
-      x-translations:
-        en:
-          description: The resource does not exist or is not visible to the client
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
     UnsupportedMediaType:
       description: 'La petición no declara un `Content-Type` admitido (`unsupported_media_type`): las operaciones POST y PUT con cuerpo aceptan `application/json` o `multipart/form-data`. Las excepciones las documenta cada operación.'
       x-translations:
