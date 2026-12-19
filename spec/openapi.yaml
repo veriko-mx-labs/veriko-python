@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.388.6
+  version: 1.391.0
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -13439,7 +13439,7 @@ paths:
                             - currency: MXN
                               billing_interval: month
                               kind: base
-                              unit_amount: 8900
+                              unit_amount: 9500
                               tax_behavior: inclusive
                             - currency: MXN
                               billing_interval: month
@@ -19191,10 +19191,10 @@ components:
               example: false
             telegram_linked:
               type: boolean
-              description: '`true` cuando la cuenta de usuario tiene un chat de Telegram vinculado.'
+              description: '`true` cuando la cuenta tiene un vínculo vivo con el bot principal de Telegram.'
               x-translations:
                 en:
-                  description: '`true` when the account has a linked Telegram chat.'
+                  description: '`true` when the account holds a live link with the main Telegram bot.'
               example: false
         legal_accepted:
           type: boolean
@@ -27420,6 +27420,35 @@ components:
           x-translations:
             en:
               description: Stripe subscription identifier (`sub_...`). `null` when `source` is not `stripe`.
+        contracted_stripe_price_id:
+          type:
+            - string
+            - 'null'
+          description: Identificador del precio base que la suscripción tiene contratado en Stripe (`price_...`). Puede ser un precio ya archivado si el catálogo cambió después de contratar. `null` cuando no hay registro del precio contratado (por ejemplo, `source` no es `stripe`).
+          example: price_1OaBcDeFgHiJk2
+          x-translations:
+            en:
+              description: Identifier of the base price the subscription is contracted on in Stripe (`price_...`). It may be an archived price if the catalog changed after subscribing. `null` when there is no contracted snapshot (for example, `source` is not `stripe`).
+        contracted_unit_amount:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          description: Importe unitario contratado del precio base, en la unidad menor de `currency`. Es el precio que la suscripción paga hoy, no el precio de catálogo del plan. `null` cuando no hay registro del precio contratado.
+          example: 8900
+          x-translations:
+            en:
+              description: Contracted unit amount of the base price, in the minor unit of `currency`. This is the price the subscription pays today, not the plan's catalog price. `null` when there is no contracted snapshot.
+        contracted_quantity:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          description: Cantidad del renglón base contratado. `null` cuando no hay registro del precio contratado contratado.
+          example: 1
+          x-translations:
+            en:
+              description: Quantity on the contracted base item. `null` when there is no contracted snapshot.
         grant_reason:
           type:
             - string
