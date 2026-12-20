@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.391.0
+  version: 1.407.1
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -27713,6 +27713,74 @@ components:
                       description: '`true` because, if there is no active subscription, the server assigns the default plan before responding.'
                 quota:
                   $ref: '#/components/schemas/BillingSubscriptionQuotaMeta'
+                pause:
+                  type: object
+                  description: Ventana de pausa voluntaria de la suscripción de pago. Solo presente cuando hay una pausa programada o vigente; mientras la pausa está vigente, `data` es el plan gratuito y este bloque nombra el plan pausado y su reactivación automática.
+                  x-translations:
+                    en:
+                      description: Voluntary pause window of the paid subscription. Only present when a pause is scheduled or in effect; while the pause is in effect, `data` is the free plan and this block names the paused plan and its automatic resume.
+                  properties:
+                    status:
+                      type: string
+                      enum:
+                        - pause_scheduled
+                        - paused
+                      description: '`pause_scheduled` cuando la pausa aún no surte efecto; `paused` cuando ya está vigente.'
+                      example: paused
+                      x-translations:
+                        en:
+                          description: '`pause_scheduled` when the pause has not taken effect yet; `paused` when it is already in effect.'
+                    pause_starts_at:
+                      type:
+                        - string
+                        - 'null'
+                      format: date-time
+                      description: Inicio de la pausa en UTC.
+                      example: '2027-01-20T12:00:00Z'
+                      x-translations:
+                        en:
+                          description: Pause start in UTC.
+                    pause_resume_at:
+                      type:
+                        - string
+                        - 'null'
+                      format: date-time
+                      description: Reactivación automática en UTC.
+                      example: '2027-03-20T12:00:00Z'
+                      x-translations:
+                        en:
+                          description: Automatic resume in UTC.
+                    plan_slug:
+                      type: string
+                      description: Plan de la suscripción pausada.
+                      example: negocio
+                      x-translations:
+                        en:
+                          description: Plan of the paused subscription.
+                    plan_name:
+                      type: string
+                      description: Nombre visible del plan pausado.
+                      example: Negocio
+                      x-translations:
+                        en:
+                          description: Visible name of the paused plan.
+                    stripe_subscription_id:
+                      type: string
+                      description: Identificador de la suscripción pausada en Stripe (`sub_...`).
+                      example: sub_1OaBcDeFgHiJk2
+                      x-translations:
+                        en:
+                          description: Stripe identifier of the paused subscription (`sub_...`).
+                    current_period_end:
+                      type:
+                        - string
+                        - 'null'
+                      format: date-time
+                      description: Fin del periodo de la suscripción pausada, en UTC.
+                      example: '2027-01-20T12:00:00Z'
+                      x-translations:
+                        en:
+                          description: Period end of the paused subscription, in UTC.
                 checkout_session:
                   type: object
                   description: Verificación de la sesión de Checkout (R-U1). Solo presente cuando la petición trae `?session_id=`. `verified` es `true` solo cuando el intento es de esta cuenta y está `completed` por webhook, y la suscripción activa es de Stripe, vigente y del mismo plan que el intento.
