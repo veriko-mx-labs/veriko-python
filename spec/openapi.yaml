@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.407.1
+  version: 1.410.6
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -687,10 +687,10 @@ paths:
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '422':
-          description: 'Los datos de la petición no son válidos. Responde con un estado HTTP `422` (con `code` en el cuerpo). Códigos de esta operación: `account_and_candidates_mutually_exclusive`, `candidate_accounts_invalid`, `alias_conflict`; el resto está en {% concept slug="errors-taxonomy" %}la taxonomía de errores{% /concept %}. Ningún rechazo `preflight_failed` consume cuota.'
+          description: 'Los datos de la petición no son válidos. Responde con un estado HTTP `422` (con `code` en el cuerpo). Códigos de esta operación: `account_and_candidates_mutually_exclusive`, `candidate_accounts_invalid`, `alias_conflict`; el resto está en {% concept slug="errors-taxonomy" %}la taxonomía de errores{% /concept %}. Ningún rechazo `preflight_failed` consume cuota. Un `422` de formato no gasta cuota, pero sí cuenta para el límite de peticiones por minuto.'
           x-translations:
             en:
-              description: 'The request data is invalid. It responds with an HTTP status `422` (with `code` in the body). Codes for this operation: `account_and_candidates_mutually_exclusive`, `candidate_accounts_invalid`, `alias_conflict`; the rest are in {% concept slug="errors-taxonomy" %}the error taxonomy{% /concept %}. No `preflight_failed` rejection consumes quota.'
+              description: 'The request data is invalid. It responds with an HTTP status `422` (with `code` in the body). Codes for this operation: `account_and_candidates_mutually_exclusive`, `candidate_accounts_invalid`, `alias_conflict`; the rest are in {% concept slug="errors-taxonomy" %}the error taxonomy{% /concept %}. No `preflight_failed` rejection consumes quota. A format `422` does not spend quota, but it does count toward the per-minute request limit.'
               examples:
                 account_and_candidates_mutually_exclusive:
                   value:
@@ -19388,19 +19388,19 @@ components:
         sender_bank:
           type: string
           maxLength: 255
-          description: '**Nombre o código SPEI** del banco emisor. Cuando falta o es incorrecto, la clave de rastreo puede aportarlo. Si aun así no puede resolverse, la respuesta es un estado HTTP `422`.'
+          description: '**Nombre o código SPEI** del banco emisor. El código SPEI tiene 4 o 5 dígitos; 3 dígitos son el prefijo de la CLABE, no el código. Cuando falta o es incorrecto, la clave de rastreo puede aportarlo. Si aun así no puede resolverse, la respuesta es un estado HTTP `422`.'
           example: BANCO NACIONAL DE MEXICO
           x-translations:
             en:
-              description: '**SPEI name or code** of the sending bank. When it is missing or incorrect, the tracking key may provide it. If it still cannot be resolved, the response is an HTTP status `422`.'
+              description: '**SPEI name or code** of the sending bank. The SPEI code has 4 or 5 digits; 3 digits are the CLABE prefix, not the code. When it is missing or incorrect, the tracking key may provide it. If it still cannot be resolved, the response is an HTTP status `422`.'
         receiver_bank:
           type: string
           maxLength: 255
-          description: '**Nombre / código SPEI** del banco receptor. Es opcional cuando el banco puede identificarse a partir de `beneficiary_account`. Si no puede resolverse, la respuesta será un estado HTTP `422`.'
+          description: '**Nombre / código SPEI** del banco receptor. El código SPEI tiene 4 o 5 dígitos; 3 dígitos son el prefijo de la CLABE, no el código. Es opcional cuando el banco puede identificarse a partir de `beneficiary_account`. Si no puede resolverse, la respuesta será un estado HTTP `422`.'
           example: BBVA MEXICO
           x-translations:
             en:
-              description: '**SPEI name / code** of the receiving bank. Optional when the bank can be identified from `beneficiary_account`. If it cannot be resolved, the response is HTTP status `422`.'
+              description: '**SPEI name / code** of the receiving bank. The SPEI code has 4 or 5 digits; 3 digits are the CLABE prefix, not the code. Optional when the bank can be identified from `beneficiary_account`. If it cannot be resolved, the response is HTTP status `422`.'
         beneficiary_account:
           type: string
           pattern: ^(\d{10}|\d{16}|\d{18})$
