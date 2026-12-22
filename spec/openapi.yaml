@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.410.6
+  version: 1.418.0
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -18268,15 +18268,15 @@ components:
   schemas:
     ErrorObject:
       type: object
-      description: 'Un error individual: el código estable por el que ramifica el cliente, el mensaje legible —ese sí traducido—, el estado HTTP y, cuando el fallo es de un campo concreto, el puntero que lo señala.'
+      description: 'Un error individual: el código estable por el que ramifica el cliente, el mensaje legible (ese sí traducido), el estado HTTP y, cuando el fallo es de un campo concreto, el puntero que lo señala.'
       x-translations:
         en:
-          description: 'A single error: the stable code the client branches on, the human-readable message — that one translated —, the HTTP status, and, when the failure is about one field, the pointer naming it.'
+          description: 'A single error: the stable code the client branches on, the human-readable message (that one translated), the HTTP status, and, when the failure is about one field, the pointer naming it.'
       properties:
         status:
           type: string
           pattern: ^[1-5]\d\d$
-          description: Código de estado HTTP como string.
+          description: Código de estado HTTP como cadena.
           example: '422'
           x-translations:
             en:
@@ -18284,43 +18284,45 @@ components:
         code:
           type: string
           description: |
-            Código de error estable legible por máquina (contrato). No se traduce. Los clientes deben ramificar por este campo.
+            Código de error estable legible por máquina (contrato). No se traduce. La ramificación se hace sobre este campo.
           example: validation_error
           x-translations:
             en:
               description: |
-                Stable, machine-readable error code (contract). Never translated. Clients must branch on this field.
+                Stable, machine-readable error code (contract). Never translated. Branching is done on this field.
         detail:
           type: string
           description: |
-            Mensaje de error legible por humanos. Traducido según `Accept-Language` (`es` / `en`).
-          example: El campo send_date es obligatorio.
+            Mensaje de error legible por humanos, en el idioma resuelto de la petición (`es` / `en`).
+          example: Hay datos por corregir.
           x-translations:
             en:
               description: |
-                Human-readable error message. Translated per `Accept-Language` (`es` / `en`).
+                Human-readable error message, in the resolved language of the request (`es` / `en`).
         hint:
           type: string
           description: |
-            El siguiente paso, en una frase y en el idioma de `detail`. Sólo viene en los códigos que tienen uno claro; no ramifiques por su texto.
-          example: Envía la clave en `tracking_key` o el número en `numeric_reference`.
+            El siguiente paso, en una frase y en el idioma de `detail`. Sólo viene en los códigos que tienen uno claro; la ramificación no se hace sobre su texto.
+          example: Usa la referencia numérica solo si no hay clave de rastreo.
           x-translations:
             en:
               description: |
-                The next step, in one sentence and in the language of `detail`. Only present for codes that have a clear one; do not branch on its text.
+                The next step, in one sentence and in the language of `detail`. Only present for codes that have a clear one; branching is not done on its text.
         docs_url:
           type: string
           format: uri
           description: |
-            Página del portal que explica el error, en el idioma de la petición. Sólo viene en los códigos que tienen una.
-          example: https://docs.veriko.mx/es/how-to/validate-ocr
+            Página del portal que explica el error, en el idioma resuelto de la petición: la página propia del código o su fila en la página de códigos de error. Sólo viene en los códigos públicos.
+          example: https://docs.veriko.mx/es/concepts/errors-taxonomy#validation_error
           x-translations:
             en:
               description: |
-                Portal page that explains the error, in the request's language. Only present for codes that have one.
+                Portal page that explains the error, in the resolved language of the request: the code's own page or its row on the error-codes page. Only present for public codes.
         source:
           type: object
           description: Origen estructurado del error (JSON Pointer al campo que falló).
+          required:
+            - pointer
           x-translations:
             en:
               description: Structured source of the error (JSON Pointer to the failing field).
@@ -18341,9 +18343,9 @@ components:
     DatetimeMeta:
       type: object
       description: |
-        Descriptor compañero presente en el bloque `meta` de cada respuesta (y en el
-        `meta` del cuerpo de los webhooks salientes). Permite a los clientes afirmar
-        el contrato de zona horaria sin releer el spec.
+        Descriptor compañero presente en el bloque `meta` de cada respuesta con envoltura (y en el `meta` del
+        cuerpo de los webhooks salientes). Permite a la integración afirmar el contrato de zona horaria sin
+        releer la especificación.
       required:
         - timezone
         - format
@@ -18352,19 +18354,19 @@ components:
           type: string
           enum:
             - UTC
-          description: 'Siempre `UTC`: La zona canónica para cada campo datetime del cuerpo.'
+          description: 'Siempre `UTC`: la zona canónica para cada campo de fecha y hora del cuerpo.'
           x-translations:
             en:
-              description: 'Always `UTC`: The canonical timezone for every datetime field in the body.'
+              description: 'Always `UTC`: the canonical timezone for every datetime field in the body.'
           example: UTC
         format:
           type: string
           enum:
             - ISO 8601
-          description: 'Siempre `ISO 8601`: Sufijo `Z` explícito en cada datetime.'
+          description: 'Siempre `ISO 8601`: sufijo `Z` explícito en cada fecha y hora.'
           x-translations:
             en:
-              description: 'Always `ISO 8601`: Explicit `Z` suffix on every datetime.'
+              description: 'Always `ISO 8601`: explicit `Z` suffix on every datetime.'
           example: ISO 8601
       example:
         timezone: UTC
@@ -18372,15 +18374,43 @@ components:
       x-translations:
         en:
           description: |
-            Companion descriptor present in the `meta` block of every response (and in
-            the `meta` of outgoing webhook bodies). Lets clients assert the timezone
-            contract without re-reading the spec.
+            Companion descriptor present in the `meta` block of every enveloped response (and in the `meta` of
+            outgoing webhook bodies). It lets the integration assert the timezone contract without re-reading
+            the specification.
     FieldNamesNotice:
       type: object
-      description: Aviso del cambio de nombres de campo. Solo aparece en `POST /v1/validate`, `POST /v1/validate-ocr`, `GET /v1/validations`, `GET /v1/validations/{id}`, `POST /v1/validations/{id}/recheck`, `GET /v1/summary` y `GET /v1/finance/summary`, las mismas operaciones que emiten las cabeceras `Deprecation` y `Sunset`. Con `legacy_request_fields`, la petición usó nombres de campo en español; sale también en las respuestas de error. Con `legacy_response_fields`, la petición usó solo nombres en inglés y el aviso se refiere a los campos en español que la respuesta duplica; sale solo en respuestas exitosas.
+      description: |
+        Aviso del cambio de nombres de campo. Sólo aparece en
+        `POST /v1/validate`, `POST /v1/validate-ocr`, `GET /v1/validations` y
+        `GET /v1/validations/{id}`.
+
+        También aparece en `POST /v1/validations/{id}/recheck`,
+        `GET /v1/summary` y `GET /v1/finance/summary`, las mismas operaciones que
+        emiten las cabeceras `Deprecation` y `Sunset`.
+
+        Con `legacy_request_fields`, la petición usó nombres de campo en español;
+        sale también en las respuestas de error.
+
+        Con `legacy_response_fields`, la petición no usó nombres en español y el
+        aviso se refiere a los campos en español que la respuesta duplica; sale
+        sólo en respuestas exitosas.
       x-translations:
         en:
-          description: Field-name change notice. It only appears on `POST /v1/validate`, `POST /v1/validate-ocr`, `GET /v1/validations`, `GET /v1/validations/{id}`, `POST /v1/validations/{id}/recheck`, `GET /v1/summary` and `GET /v1/finance/summary`, the same operations that send the `Deprecation` and `Sunset` headers. With `legacy_request_fields`, the request used Spanish field names; it is also sent on error responses. With `legacy_response_fields`, the request used English names only and the notice refers to the Spanish fields the response duplicates; it is sent on successful responses only.
+          description: |
+            Field-name change notice. It only appears on `POST /v1/validate`,
+            `POST /v1/validate-ocr`, `GET /v1/validations` and
+            `GET /v1/validations/{id}`.
+
+            It also appears on `POST /v1/validations/{id}/recheck`,
+            `GET /v1/summary` and `GET /v1/finance/summary`, the same operations
+            that send the `Deprecation` and `Sunset` headers.
+
+            With `legacy_request_fields`, the request used Spanish field names;
+            it is also sent on error responses.
+
+            With `legacy_response_fields`, the request used no Spanish names and
+            the notice refers to the Spanish fields the response duplicates; it
+            is sent on successful responses only.
       required:
         - code
         - message
@@ -18419,12 +18449,12 @@ components:
           x-translations:
             en:
               description: Migration guide to the English names, in the response language.
-          example: https://docs.veriko.mx/en/how-to/migrate-to-english-field-names
+          example: https://docs.veriko.mx/es/how-to/migrate-to-english-field-names
         legacy_fields:
           type: array
           items:
             type: string
-          description: Nombres en español que trajo la petición. Solo con `legacy_request_fields`.
+          description: Nombres en español que trajo la petición. Sólo con `legacy_request_fields`.
           x-translations:
             en:
               description: Spanish names the request sent. Only with `legacy_request_fields`.
@@ -18435,7 +18465,7 @@ components:
         code: legacy_request_fields
         message: This request uses Spanish field names, which are accepted until March 1, 2027. From that date, the API will only accept and return English field names. You can migrate whenever it suits you; see the migration guide.
         sunset: '2027-03-01'
-        documentation_url: https://docs.veriko.mx/en/how-to/migrate-to-english-field-names
+        documentation_url: https://docs.veriko.mx/es/how-to/migrate-to-english-field-names
         legacy_fields:
           - fecha
           - monto
@@ -18443,25 +18473,45 @@ components:
       type: string
       format: date-time
       description: |
-        Timestamp ISO 8601 en UTC con sufijo `Z` explícito; por ejemplo,
-        `"2026-05-01T05:14:38Z"`.
+        Marca de tiempo ISO 8601 en UTC con sufijo `Z` explícito; por ejemplo, `"2026-05-01T05:14:38Z"`.
 
-        Los campos `*_at`, `*_end`, `*_start` y `*_date` adoptan esta forma.
-        `meta.datetime` describe el mismo contrato en la respuesta.
+        Los campos de instante (`*_at`, `*_end`, `*_start`) adoptan esta forma; un campo `*_date` que lleva
+        sólo la fecha se declara como fecha, sin hora. `meta.datetime` describe el mismo contrato en la
+        respuesta.
       example: '2026-05-01T05:14:38Z'
       x-translations:
         en:
           description: |
             ISO 8601 timestamp in UTC with an explicit `Z` suffix; for example,
-            `"2026-05-01T05:14:38Z"`. The `*_at`, `*_end`, `*_start`, and `*_date`
-            fields follow this format. `meta.datetime` describes the same contract in
-            the response.
+            `"2026-05-01T05:14:38Z"`.
+
+            Instant fields (`*_at`, `*_end`, `*_start`) follow this format; a
+            `*_date` field that carries only the date is declared as a date, with
+            no time. `meta.datetime` describes the same contract in the
+            response.
     QuotaSnapshot:
       type: object
-      description: Cuota de validaciones como quedó después de esta petición. Sale sólo en las respuestas que revisan o cobran la cuota (validaciones directas, con OCR y asíncronas, también en el 429 por cuota agotada) y dice lo mismo que las cabeceras `X-Quota-*`. `limit` y `remaining` son el tope duro, donde se corta el servicio; `included` e `included_remaining` son lo que trae el plan sin cargo extra, y `overage_used` lo que ya pasó de ahí y se cobra aparte.
+      description: |
+        Cuota de validaciones registrada al revisar o cobrar esta petición. Sale
+        sólo en las respuestas que revisan o cobran la cuota (validaciones
+        directas, con OCR y asíncronas) y dice lo mismo que las cabeceras
+        `X-Quota-*`.
+
+        `limit` y `remaining` son el tope duro, donde se corta el servicio.
+        `included` e `included_remaining` son lo que trae el plan sin cargo
+        extra, y `overage_used` lo que ya pasó de ahí y se cobra aparte.
       x-translations:
         en:
-          description: Validation quota as it stood after this request. Only present on responses that check or charge the quota (direct, OCR and asynchronous validations, also on the 429 for an exhausted quota) and it says the same as the `X-Quota-*` headers. `limit` and `remaining` are the hard cap, where service stops; `included` and `included_remaining` are what the plan includes at no extra charge, and `overage_used` is what went past that and is billed separately.
+          description: |
+            Validation quota recorded when this request was checked or charged.
+            Only present on responses that check or charge the quota (direct,
+            OCR and asynchronous validations) and it says the same as the
+            `X-Quota-*` headers.
+
+            `limit` and `remaining` are the hard cap, where service stops.
+            `included` and `included_remaining` are what the plan includes at no
+            extra charge, and `overage_used` is what went past that and is billed
+            separately.
       properties:
         kind:
           type: string
@@ -18484,11 +18534,11 @@ components:
         used:
           type: integer
           minimum: 0
-          description: Validaciones consumidas en el ciclo, contando esta.
+          description: Validaciones consumidas en el ciclo al registrar la cuota; en la respuesta que cobra la validación, el conteo ya incluye esta.
           example: 820
           x-translations:
             en:
-              description: Validations consumed in the cycle, counting this one.
+              description: Validations consumed in the cycle when the quota was recorded; on the response that charges the validation, the count already includes this one.
         included_remaining:
           type: integer
           minimum: 0
@@ -18499,19 +18549,19 @@ components:
               description: Included validations left at no extra charge (`max(0, included - used)`).
         overage_enabled:
           type: boolean
-          description: '`true` cuando el excedente está activo: se puede validar por encima de `included`, hasta `limit`, con cargo aparte.'
+          description: '`true` cuando el excedente está activo: las validaciones pueden pasar de `included`, hasta `limit`, con cargo aparte.'
           example: true
           x-translations:
             en:
-              description: '`true` when overage is enabled: you can validate above `included`, up to `limit`, billed separately.'
+              description: '`true` when overage is enabled: validations can go above `included`, up to `limit`, billed separately.'
         overage_used:
           type: integer
           minimum: 0
-          description: Validaciones por encima de `included` en el ciclo; se cobran aparte al final del periodo. `0` sin excedente.
+          description: Validaciones por encima de `included` en el ciclo; se cobran aparte como consumo excedente. `0` sin excedente activo o sin pasar de `included`.
           example: 170
           x-translations:
             en:
-              description: Validations above `included` in the cycle; billed separately at the end of the period. `0` without overage.
+              description: Validations above `included` in the cycle; billed separately as overage usage. `0` without overage enabled or without going past `included`.
         limit:
           type: integer
           minimum: 0
@@ -18543,11 +18593,11 @@ components:
     ErrorResponse:
       type: object
       description: |
-        Wrapper estándar de respuesta de error. El campo `code` dentro de cada error es el contrato estable legible por máquina — los clientes deben ramificar por `code`, no por `detail`.
+        Envoltorio estándar de respuesta de error. El campo `code` dentro de cada error es el contrato estable legible por máquina y nunca se traduce: los clientes deben ramificar por `code`, no por `detail`.
       x-translations:
         en:
           description: |
-            Standard error response wrapper. The `code` field within each error is the stable, machine-readable contract — clients must branch on `code`, not `detail`.
+            Standard error response envelope. The `code` field within each error is the stable, machine-readable contract and is never translated: clients must branch on `code`, not `detail`.
       required:
         - errors
         - meta
@@ -18556,11 +18606,11 @@ components:
           type: array
           minItems: 1
           description: |
-            Lista de uno o más errores ocurridos durante la petición. Cada elemento incluye `status`, `code`, `detail` y, opcionalmente, `source.pointer` apuntando al campo que falló.
+            Lista de uno o más errores ocurridos durante la petición. Cada elemento incluye `status`, `code` y `detail`, y puede incluir `hint`, `docs_url` y `source.pointer` apuntando al campo que falló.
           x-translations:
             en:
               description: |
-                List of one or more errors that occurred during the request. Each entry includes `status`, `code`, `detail` and, optionally, `source.pointer` referencing the field that failed.
+                List of one or more errors that occurred during the request. Each entry includes `status`, `code` and `detail`, and may include `hint`, `docs_url` and `source.pointer` referencing the field that failed.
           items:
             $ref: '#/components/schemas/ErrorObject'
         meta:
@@ -18589,11 +18639,11 @@ components:
                   description: API route prefix version (e.g. `v1`).
             request_id:
               type: string
-              description: 'Identificador único de la petición, de 24 caracteres hexadecimales. Guárdalo y cítalo al escribir a soporte: con él se ubica la petición.'
+              description: Identificador único de la petición, de 24 caracteres hexadecimales. Es el dato que ubica la petición al escribir a soporte.
               example: a1b2c3d4e5f66f5e4d3c2b1a
               x-translations:
                 en:
-                  description: 'Unique request identifier, 24 hexadecimal characters. Keep it and quote it when you contact support: it locates the request.'
+                  description: Unique request identifier, 24 hexadecimal characters. It is the value that locates the request when contacting support.
             'n':
               type: integer
               minimum: 0
@@ -18612,49 +18662,197 @@ components:
               type: string
               format: uuid
               description: |
-                Identificador de la validación que se creó antes de fallar. Sólo aparece en errores de `POST /v1/validate` y `POST /v1/validate-ocr` cuando la validación ya quedó registrada con estado `failed` o `error`; consúltala con `GET /v1/validations/{id}` para ver el motivo y lo que se leyó.
+                Identificador de la validación que se creó antes de fallar.
+
+                Sólo aparece en errores de `POST /v1/validate` y
+                `POST /v1/validate-ocr` cuando la validación ya quedó registrada
+                con estado `failed` o `error`; `GET /v1/validations/{id}` muestra
+                el motivo y lo que se leyó.
               example: 74fa884a-2bdb-4d9d-b36f-3a2def754984
               x-translations:
                 en:
                   description: |
-                    Identifier of the validation that was created before failing. Only present on `POST /v1/validate` and `POST /v1/validate-ocr` errors when the validation was already recorded with status `failed` or `error`; fetch it with `GET /v1/validations/{id}` to see the reason and what was read.
+                    Identifier of the validation that was created before failing.
+
+                    Only present on `POST /v1/validate` and `POST /v1/validate-ocr`
+                    errors when the validation was already recorded with status
+                    `failed` or `error`; `GET /v1/validations/{id}` shows the reason
+                    and what was read.
             open_import_id:
               type: string
-              description: 'Identificador del trabajo de importación abierto. Sólo aparece en el `422` con `import_already_in_flight` de `POST /v1/validations/imports`: la cuenta ya tiene un trabajo en curso y este es su id; la app lo usa para llevar a la persona a confirmarlo o cancelarlo.'
+              description: |-
+                Identificador del trabajo de importación abierto.
+
+                Sólo aparece en el `422` con `import_already_in_flight` de
+                `POST /v1/validations/imports`: la cuenta ya tiene un trabajo en
+                curso y este es su id; la app lo usa para llevar a la persona a
+                confirmarlo o cancelarlo.
               example: '42'
               x-translations:
                 en:
-                  description: 'ID of the open import job. Only present on the `422` with `import_already_in_flight` from `POST /v1/validations/imports`: the account already has a job in progress and this is its id; the app uses it to take the user to confirm or cancel it.'
+                  description: |-
+                    ID of the open import job.
+
+                    Only present on the `422` with `import_already_in_flight` from
+                    `POST /v1/validations/imports`: the account already has a job in
+                    progress and this is its id; the app uses it to take the user to
+                    confirm or cancel it.
             plan_unclaimed:
               type: boolean
-              description: '`true` cuando la cuenta sigue en el plan de invitado sin reclamar y la cuota agotada es la de la prueba. Sólo aparece en el `429` con `quota_exceeded` de `POST /v1/validate` y `POST /v1/validate-ocr`: en ese caso no basta esperar al siguiente periodo, hay que reclamar el plan gratuito.'
+              description: |-
+                `true` cuando la cuenta sigue en el plan de invitado sin reclamar.
+
+                Sólo aparece en el `429` con `quota_exceeded` de
+                `POST /v1/validate` y `POST /v1/validate-ocr`: en ese caso no
+                basta esperar al siguiente periodo, hay que reclamar el plan
+                gratuito.
               example: true
               x-translations:
                 en:
-                  description: '`true` when the account is still on the unclaimed guest plan and the exhausted quota is the trial one. Only present on the `429` with `quota_exceeded` from `POST /v1/validate` and `POST /v1/validate-ocr`: waiting for the next period is not enough, the free plan must be claimed.'
+                  description: |-
+                    `true` when the account is still on the unclaimed guest plan.
+
+                    Only present on the `429` with `quota_exceeded` from
+                    `POST /v1/validate` and `POST /v1/validate-ocr`: waiting for the
+                    next period is not enough, the free plan must be claimed.
             plan_slug:
               type: string
-              description: Slug del plan de la cuenta. Sólo aparece junto a `plan_unclaimed` en el `429` con `quota_exceeded` de `POST /v1/validate` y `POST /v1/validate-ocr`.
+              description: Slug del plan de la cuenta. Sólo aparece en el `429` con `quota_exceeded` de `POST /v1/validate` y `POST /v1/validate-ocr`, junto a `plan_unclaimed` o junto a `overage_available`.
               example: guest
               x-translations:
                 en:
-                  description: Account plan slug. Only present alongside `plan_unclaimed` on the `429` with `quota_exceeded` from `POST /v1/validate` and `POST /v1/validate-ocr`.
+                  description: Account plan slug. Only present on the `429` with `quota_exceeded` from `POST /v1/validate` and `POST /v1/validate-ocr`, alongside `plan_unclaimed` or `overage_available`.
+            overage_available:
+              type: boolean
+              description: '`true` cuando el plan permite activar el excedente. Sólo aparece en el `429` con `quota_exceeded` de un plan híbrido sin excedente activo, junto a `plan_slug` e `included`.'
+              example: true
+              x-translations:
+                en:
+                  description: '`true` when the plan allows enabling overage. Only present on the `429` with `quota_exceeded` from a hybrid plan without overage enabled, alongside `plan_slug` and `included`.'
+            included:
+              type: integer
+              minimum: 0
+              description: Validaciones incluidas en el ciclo. Sólo aparece junto a `overage_available` en el `429` con `quota_exceeded`.
+              example: 650
+              x-translations:
+                en:
+                  description: Validations included in the cycle. Only present alongside `overage_available` on the `429` with `quota_exceeded`.
+            required_permission:
+              type: string
+              description: Permiso que falta para la operación. Sólo aparece en el `403` de una petición con clave de API o token de acceso cuando el permiso faltante se conoce; el mismo valor va en el parámetro `scope` de la cabecera `WWW-Authenticate`.
+              example: validations.records.read
+              x-translations:
+                en:
+                  description: Permission missing for the operation. Only present on the `403` of a request with an API key or access token when the missing permission is known; the same value is in the `scope` parameter of the `WWW-Authenticate` header.
+            security_notice:
+              type: object
+              description: |-
+                Aviso de que las pruebas de seguridad de terceros no están
+                autorizadas, en español e inglés.
+
+                Sólo aparece en respuestas de error que delatan un sondeo: un
+                `403`, un código de URL privada rechazada, o un `401` o `404`
+                en rutas de administración.
+              required:
+                - es
+                - en
+                - policy
+              properties:
+                es:
+                  type: string
+                  description: Texto del aviso en español.
+                  x-translations:
+                    en:
+                      description: Notice text in Spanish.
+                en:
+                  type: string
+                  description: Texto del aviso en inglés.
+                  x-translations:
+                    en:
+                      description: Notice text in English.
+                policy:
+                  type: string
+                  format: uri
+                  description: Dirección del archivo `security.txt` del servicio.
+                  example: https://example.com/.well-known/security.txt
+                  x-translations:
+                    en:
+                      description: Address of the service `security.txt` file.
+              x-translations:
+                en:
+                  description: |-
+                    Notice that third-party security testing is not authorized, in
+                    Spanish and English.
+
+                    Only present on error responses that reveal probing: a `403`, a
+                    rejected private-URL code, or a `401` or `404` on administration
+                    routes.
+            detail_es:
+              type: string
+              description: El mismo texto de `detail` en español. Sólo aparece en el `503` de mantenimiento, cuyo `detail` va siempre en inglés.
+              example: Esta parte del servicio está en mantenimiento programado. Vuelve a intentarlo más tarde.
+              x-translations:
+                en:
+                  description: The same text as `detail`, in Spanish. Only present on the maintenance `503`, whose `detail` is always in English.
+            component:
+              type:
+                - string
+                - 'null'
+              description: Clave del componente en mantenimiento, o `null` cuando el corte es de una superficie entera. Sólo aparece en el `503` de mantenimiento.
+              example: null
+              x-translations:
+                en:
+                  description: Key of the component under maintenance, or `null` when the cut covers a whole surface. Only present on the maintenance `503`.
+            surface:
+              type: string
+              description: Clave de la superficie en mantenimiento (`app` o `api`). Sólo aparece en el `503` de mantenimiento cuando el corte es de una superficie entera.
+              example: api
+              x-translations:
+                en:
+                  description: Key of the surface under maintenance (`app` or `api`). Only present on the maintenance `503` when the cut covers a whole surface.
+            ends_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+              description: Fin planeado del mantenimiento en ISO 8601 UTC, o `null` cuando no hay fin planeado. Sólo aparece en el `503` de mantenimiento.
+              example: null
+              x-translations:
+                en:
+                  description: Planned end of the maintenance in ISO 8601 UTC, or `null` when there is no planned end. Only present on the maintenance `503`.
     RetryAfterError:
       description: |
-        Cuerpo de error de una respuesta que pide esperar antes de reintentar (429 y 503): el envoltorio estándar de error más `meta.retry_after`, los segundos a esperar, con el mismo valor que la cabecera `Retry-After`. Punto único donde se declara `retry_after`: las rutas no lo copian.
+        Cuerpo de error de una respuesta que pide esperar antes de reintentar:
+        el envoltorio estándar de error más `meta.retry_after`, los segundos a
+        esperar, con el mismo valor que la cabecera `Retry-After`.
+
+        Lo llevan el `429`, el `409` de una `Idempotency-Key` en curso y el `503`
+        que declara este esquema; el `503` de mantenimiento sólo lleva la
+        cabecera. Punto único donde se declara `retry_after`: las rutas no lo
+        copian.
       x-translations:
         en:
           description: |
-            Error body of a response asking to wait before retrying (429 and 503): the standard error wrapper plus `meta.retry_after`, the seconds to wait, with the same value as the `Retry-After` header. Single place where `retry_after` is declared: routes do not copy it.
+            Error body of a response asking to wait before retrying: the
+            standard error envelope plus `meta.retry_after`, the seconds to
+            wait, with the same value as the `Retry-After` header.
+
+            Carried by the `429`, by the `409` of an `Idempotency-Key` in progress
+            and by the `503` that declares this schema; the maintenance `503`
+            carries only the header. Single place where `retry_after` is
+            declared: routes do not copy it.
       allOf:
         - $ref: '#/components/schemas/ErrorResponse'
         - type: object
           properties:
             meta:
               type: object
+              required:
+                - retry_after
               properties:
                 retry_after:
                   type: integer
+                  minimum: 0
                   description: Segundos a esperar antes de reintentar. Es el mismo valor que la cabecera `Retry-After`, para clientes que no leen cabeceras HTTP.
                   x-translations:
                     en:
@@ -18663,72 +18861,33 @@ components:
     Error:
       type: object
       description: |
-        Respuesta de error estilo JSON:API. El campo `code` es el contrato estable legible por máquina y nunca se traduce — los clientes deben ramificar por `code`, no por `detail`. El campo `detail` es legible por humanos y se traduce según la cabecera `Accept-Language` de la petición.
+        Respuesta de error estilo JSON:API. El campo `code` es el contrato estable
+        legible por máquina y nunca se traduce: la ramificación se hace sobre
+        `code`, no sobre `detail`.
+
+        El campo `detail` es legible por humanos y va en el idioma resuelto de la
+        petición.
       x-translations:
         en:
           description: |
-            JSON:API-style error response. The `code` field is the stable, machine-readable contract and is never translated — clients must branch on `code`, not `detail`. The `detail` field is human-readable and translated per the `Accept-Language` request header.
+            JSON:API-style error response. The `code` field is the stable,
+            machine-readable contract and is never translated: branching is done on
+            `code`, not on `detail`.
+
+            The `detail` field is human-readable and is in the resolved language of
+            the request.
       properties:
         errors:
           type: array
           minItems: 1
           description: |
-            Lista de uno o más errores ocurridos durante la petición. Cada elemento incluye `status`, `code`, `detail` y, opcionalmente, `source.pointer` apuntando al campo que falló.
+            Lista de uno o más errores ocurridos durante la petición. Cada elemento incluye `status`, `code` y `detail`, y puede incluir `hint`, `docs_url` y `source.pointer` apuntando al campo que falló.
           x-translations:
             en:
               description: |
-                List of one or more errors that occurred during the request. Each entry includes `status`, `code`, `detail` and, optionally, `source.pointer` referencing the field that failed.
+                List of one or more errors that occurred during the request. Each entry includes `status`, `code` and `detail`, and may include `hint`, `docs_url` and `source.pointer` referencing the field that failed.
           items:
             $ref: '#/components/schemas/ErrorObject'
-        meta:
-          type: object
-          description: |
-            Metadatos de la respuesta de error, incluyendo la versión de la API que la atendió y el identificador único de la petición para correlación en logs.
-          x-translations:
-            en:
-              description: |
-                Error response metadata, including the API version that served it and the unique request identifier for log correlation.
-          properties:
-            version:
-              type: string
-              description: Versión de la API que procesó la petición.
-              example: 1.47.0
-              x-translations:
-                en:
-                  description: API version that processed the request.
-            request_id:
-              type: string
-              description: 'Identificador único de la petición, de 24 caracteres hexadecimales. Guárdalo y cítalo al escribir a soporte: con él se ubica la petición.'
-              example: a1b2c3d4e5f66f5e4d3c2b1a
-              x-translations:
-                en:
-                  description: 'Unique request identifier, 24 hexadecimal characters. Keep it and quote it when you contact support: it locates the request.'
-            'n':
-              type: integer
-              minimum: 0
-              description: 'Intentos restantes para verificar el código. Sólo aparece en el `400` con `otp_invalid_code`: el `detail` lleva el mismo conteo en texto; este campo es su valor legible por máquina.'
-              example: 3
-              x-translations:
-                en:
-                  description: 'Remaining attempts to verify the code. Only present on the `400` with `otp_invalid_code`: the `detail` carries the same count in prose; this field is its machine-readable value.'
-      required:
-        - errors
-    SuccessEnvelope:
-      type: object
-      description: |
-        Wrapper estándar de respuesta exitosa. El payload de la respuesta está en `data`; los metadatos de la petición en `meta`; los enlaces de paginación o relacionados en `links` cuando aplica.
-      x-translations:
-        en:
-          description: |
-            Standard successful response wrapper. The response payload is in `data`; request metadata is in `meta`; pagination or related links are in `links` when applicable.
-      properties:
-        data:
-          description: |
-            Payload principal de la respuesta. La forma varía según el endpoint (objeto, array, o envelope JSON:API con `type`, `id`, `attributes`).
-          x-translations:
-            en:
-              description: |
-                Main response payload. Shape varies by endpoint (object, array, or JSON:API envelope with `type`, `id`, `attributes`).
         meta:
           type: object
           description: |
@@ -18755,31 +18914,266 @@ components:
                   description: API route prefix version (e.g. `v1`).
             request_id:
               type: string
-              description: 'Identificador único de la petición, de 24 caracteres hexadecimales. Guárdalo y cítalo al escribir a soporte: con él se ubica la petición.'
+              description: Identificador único de la petición, de 24 caracteres hexadecimales. Es el dato que ubica la petición al escribir a soporte.
               example: a1b2c3d4e5f66f5e4d3c2b1a
               x-translations:
                 en:
-                  description: 'Unique request identifier, 24 hexadecimal characters. Keep it and quote it when you contact support: it locates the request.'
+                  description: Unique request identifier, 24 hexadecimal characters. It is the value that locates the request when contacting support.
+            'n':
+              type: integer
+              minimum: 0
+              description: 'Intentos restantes para verificar el código. Sólo aparece en el `400` con `otp_invalid_code`: el `detail` lleva el mismo conteo en texto; este campo es su valor legible por máquina.'
+              example: 3
+              x-translations:
+                en:
+                  description: 'Remaining attempts to verify the code. Only present on the `400` with `otp_invalid_code`: the `detail` carries the same count in prose; this field is its machine-readable value.'
+            datetime:
+              $ref: '#/components/schemas/DatetimeMeta'
+            field_names_notice:
+              $ref: '#/components/schemas/FieldNamesNotice'
+            quota:
+              $ref: '#/components/schemas/QuotaSnapshot'
+            validation_id:
+              type: string
+              format: uuid
+              description: |
+                Identificador de la validación que se creó antes de fallar.
+
+                Sólo aparece en errores de `POST /v1/validate` y
+                `POST /v1/validate-ocr` cuando la validación ya quedó registrada
+                con estado `failed` o `error`; `GET /v1/validations/{id}` muestra
+                el motivo y lo que se leyó.
+              example: 74fa884a-2bdb-4d9d-b36f-3a2def754984
+              x-translations:
+                en:
+                  description: |
+                    Identifier of the validation that was created before failing.
+
+                    Only present on `POST /v1/validate` and `POST /v1/validate-ocr`
+                    errors when the validation was already recorded with status
+                    `failed` or `error`; `GET /v1/validations/{id}` shows the reason
+                    and what was read.
+            open_import_id:
+              type: string
+              description: |-
+                Identificador del trabajo de importación abierto.
+
+                Sólo aparece en el `422` con `import_already_in_flight` de
+                `POST /v1/validations/imports`: la cuenta ya tiene un trabajo en
+                curso y este es su id; la app lo usa para llevar a la persona a
+                confirmarlo o cancelarlo.
+              example: '42'
+              x-translations:
+                en:
+                  description: |-
+                    ID of the open import job.
+
+                    Only present on the `422` with `import_already_in_flight` from
+                    `POST /v1/validations/imports`: the account already has a job in
+                    progress and this is its id; the app uses it to take the user to
+                    confirm or cancel it.
+            plan_unclaimed:
+              type: boolean
+              description: |-
+                `true` cuando la cuenta sigue en el plan de invitado sin reclamar.
+
+                Sólo aparece en el `429` con `quota_exceeded` de
+                `POST /v1/validate` y `POST /v1/validate-ocr`: en ese caso no
+                basta esperar al siguiente periodo, hay que reclamar el plan
+                gratuito.
+              example: true
+              x-translations:
+                en:
+                  description: |-
+                    `true` when the account is still on the unclaimed guest plan.
+
+                    Only present on the `429` with `quota_exceeded` from
+                    `POST /v1/validate` and `POST /v1/validate-ocr`: waiting for the
+                    next period is not enough, the free plan must be claimed.
+            plan_slug:
+              type: string
+              description: Slug del plan de la cuenta. Sólo aparece en el `429` con `quota_exceeded` de `POST /v1/validate` y `POST /v1/validate-ocr`, junto a `plan_unclaimed` o junto a `overage_available`.
+              example: guest
+              x-translations:
+                en:
+                  description: Account plan slug. Only present on the `429` with `quota_exceeded` from `POST /v1/validate` and `POST /v1/validate-ocr`, alongside `plan_unclaimed` or `overage_available`.
+            overage_available:
+              type: boolean
+              description: '`true` cuando el plan permite activar el excedente. Sólo aparece en el `429` con `quota_exceeded` de un plan híbrido sin excedente activo, junto a `plan_slug` e `included`.'
+              example: true
+              x-translations:
+                en:
+                  description: '`true` when the plan allows enabling overage. Only present on the `429` with `quota_exceeded` from a hybrid plan without overage enabled, alongside `plan_slug` and `included`.'
+            included:
+              type: integer
+              minimum: 0
+              description: Validaciones incluidas en el ciclo. Sólo aparece junto a `overage_available` en el `429` con `quota_exceeded`.
+              example: 650
+              x-translations:
+                en:
+                  description: Validations included in the cycle. Only present alongside `overage_available` on the `429` with `quota_exceeded`.
+            required_permission:
+              type: string
+              description: Permiso que falta para la operación. Sólo aparece en el `403` de una petición con clave de API o token de acceso cuando el permiso faltante se conoce; el mismo valor va en el parámetro `scope` de la cabecera `WWW-Authenticate`.
+              example: validations.records.read
+              x-translations:
+                en:
+                  description: Permission missing for the operation. Only present on the `403` of a request with an API key or access token when the missing permission is known; the same value is in the `scope` parameter of the `WWW-Authenticate` header.
+            security_notice:
+              type: object
+              description: |-
+                Aviso de que las pruebas de seguridad de terceros no están
+                autorizadas, en español e inglés.
+
+                Sólo aparece en respuestas de error que delatan un sondeo: un
+                `403`, un código de URL privada rechazada, o un `401` o `404`
+                en rutas de administración.
+              required:
+                - es
+                - en
+                - policy
+              properties:
+                es:
+                  type: string
+                  description: Texto del aviso en español.
+                  x-translations:
+                    en:
+                      description: Notice text in Spanish.
+                en:
+                  type: string
+                  description: Texto del aviso en inglés.
+                  x-translations:
+                    en:
+                      description: Notice text in English.
+                policy:
+                  type: string
+                  format: uri
+                  description: Dirección del archivo `security.txt` del servicio.
+                  example: https://example.com/.well-known/security.txt
+                  x-translations:
+                    en:
+                      description: Address of the service `security.txt` file.
+              x-translations:
+                en:
+                  description: |-
+                    Notice that third-party security testing is not authorized, in
+                    Spanish and English.
+
+                    Only present on error responses that reveal probing: a `403`, a
+                    rejected private-URL code, or a `401` or `404` on administration
+                    routes.
+            detail_es:
+              type: string
+              description: El mismo texto de `detail` en español. Sólo aparece en el `503` de mantenimiento, cuyo `detail` va siempre en inglés.
+              example: Esta parte del servicio está en mantenimiento programado. Vuelve a intentarlo más tarde.
+              x-translations:
+                en:
+                  description: The same text as `detail`, in Spanish. Only present on the maintenance `503`, whose `detail` is always in English.
+            component:
+              type:
+                - string
+                - 'null'
+              description: Clave del componente en mantenimiento, o `null` cuando el corte es de una superficie entera. Sólo aparece en el `503` de mantenimiento.
+              example: null
+              x-translations:
+                en:
+                  description: Key of the component under maintenance, or `null` when the cut covers a whole surface. Only present on the maintenance `503`.
+            surface:
+              type: string
+              description: Clave de la superficie en mantenimiento (`app` o `api`). Sólo aparece en el `503` de mantenimiento cuando el corte es de una superficie entera.
+              example: api
+              x-translations:
+                en:
+                  description: Key of the surface under maintenance (`app` or `api`). Only present on the maintenance `503` when the cut covers a whole surface.
+            ends_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+              description: Fin planeado del mantenimiento en ISO 8601 UTC, o `null` cuando no hay fin planeado. Sólo aparece en el `503` de mantenimiento.
+              example: null
+              x-translations:
+                en:
+                  description: Planned end of the maintenance in ISO 8601 UTC, or `null` when there is no planned end. Only present on the maintenance `503`.
+      required:
+        - errors
+    SuccessEnvelope:
+      type: object
+      description: |-
+        Envoltura estándar de respuesta exitosa.
+
+        El cuerpo de la respuesta está en `data`; los metadatos de la petición, en `meta`; los enlaces de
+        paginación o relacionados, en `links` cuando aplica; los recursos relacionados incluidos, en
+        `included` cuando la operación los trae.
+      x-translations:
+        en:
+          description: |-
+            Standard successful response envelope.
+
+            The response body is in `data`; request metadata is in `meta`; pagination or related links are
+            in `links` when applicable; included related resources are in `included` when the operation
+            carries them.
+      properties:
+        data:
+          description: Cuerpo principal de la respuesta. La forma varía según el endpoint (objeto, arreglo o recurso JSON:API con `type`, `id` y `attributes`); es `null` cuando la operación no devuelve un recurso.
+          x-translations:
+            en:
+              description: Main response body. The shape varies by endpoint (object, array, or JSON:API resource with `type`, `id` and `attributes`); it is `null` when the operation returns no resource.
+        included:
+          type: array
+          description: Recursos relacionados incluidos junto al principal. Sólo aparece cuando la operación los trae.
+          x-translations:
+            en:
+              description: Related resources included alongside the primary one. It only appears when the operation carries them.
+          items:
+            type: object
+        meta:
+          type: object
+          description: 'Metadatos de la respuesta: versión de la API, prefijo de ruta, identificador único de la petición y descriptor de zona horaria y formato de las fechas.'
+          x-translations:
+            en:
+              description: 'Response metadata: API version, route prefix, unique request identifier, and the timezone and format descriptor for dates.'
+          properties:
+            version:
+              type: string
+              pattern: ^\d+\.\d+\.\d+$
+              description: Versión de la API que procesó la petición.
+              example: 1.47.0
+              x-translations:
+                en:
+                  description: API version that processed the request.
+            api_version:
+              type: string
+              description: Versión del prefijo de ruta de la API (ej. `v1`).
+              example: v1
+              x-translations:
+                en:
+                  description: API route prefix version (e.g. `v1`).
+            request_id:
+              type: string
+              description: Identificador único de la petición, de 24 caracteres hexadecimales. Es el dato que ubica la petición en soporte.
+              example: a1b2c3d4e5f66f5e4d3c2b1a
+              x-translations:
+                en:
+                  description: Unique request identifier, 24 hexadecimal characters. It is the value that locates the request in support.
             datetime:
               $ref: '#/components/schemas/DatetimeMeta'
             field_names_notice:
               $ref: '#/components/schemas/FieldNamesNotice'
         links:
           type: object
-          description: |
-            Enlaces de paginación o relacionados, presentes solo cuando el endpoint devuelve una colección paginada.
+          description: Enlaces de paginación o relacionados. Sólo aparecen cuando la operación los incluye.
           x-translations:
             en:
-              description: |
-                Pagination or related links, present only when the endpoint returns a paginated collection.
+              description: Pagination or related links. They only appear when the operation includes them.
     JsonApiResourceBase:
       type: object
       description: |
-        Identidad de un recurso dentro de la envoltura JSON:API: el tipo al que pertenece y su identificador. Todo recurso que viaja en `data` la lleva, junto con sus `attributes`.
+        Identidad de un recurso dentro de la envoltura JSON:API: el tipo al que pertenece y su identificador. Los `attributes` del recurso viajan junto a ella, en el mismo objeto.
       x-translations:
         en:
           description: |
-            Identity of a resource within the JSON:API envelope: the type it belongs to and its identifier. Every resource travelling in `data` carries it, alongside its `attributes`.
+            Identity of a resource within the JSON:API envelope: the type it belongs to and its identifier. The resource's `attributes` travel alongside it, in the same object.
       properties:
         type:
           type: string
@@ -18793,11 +19187,12 @@ components:
         id:
           type: string
           description: |
-            Identificador del recurso, único dentro de su `type`. Viaja siempre como cadena, incluso cuando su origen es una columna autonumérica.
+            Identificador del recurso, único dentro de su `type`. Se emite siempre como cadena, incluso cuando su origen es una columna autonumérica.
           x-translations:
             en:
               description: |
-                Resource identifier, unique within its `type`. It always travels as a string, even when it originates from an auto-increment column.
+                Resource identifier, unique within its `type`. It is always emitted as a string, even when it originates from an auto-increment column.
+          example: 550e8400-e29b-41d4-a716-446655440000
     UserTwoFactorMethod:
       type: object
       description: |-
@@ -19222,10 +19617,15 @@ components:
             - subscription_unavailable
     PagePagination:
       type: object
-      description: 'Paginación por número de página: qué página se está viendo, cuántos elementos trae cada una, cuántos hay en total y cuántas páginas salen de esa cuenta.'
+      description: 'Paginación por número de página: la página devuelta, el tamaño de cada página, cuántos registros hay en total y cuántas páginas resultan de esa cuenta.'
       x-translations:
         en:
-          description: 'Page-number pagination: which page is being seen, how many items each carries, how many there are in total, and how many pages that adds up to.'
+          description: 'Page-number pagination: the returned page, the size of each page, how many records there are in total, and how many pages that adds up to.'
+      required:
+        - page
+        - per_page
+        - total
+        - total_pages
       properties:
         page:
           type: integer
@@ -19236,10 +19636,10 @@ components:
           example: 1
         per_page:
           type: integer
-          description: Cantidad de registros devueltos por página.
+          description: Tamaño de página aplicado; la última página puede traer menos registros.
           x-translations:
             en:
-              description: Number of records returned per page.
+              description: Applied page size; the last page may carry fewer records.
           example: 50
         total:
           type: integer
@@ -19250,10 +19650,10 @@ components:
           example: 128
         total_pages:
           type: integer
-          description: Cantidad de páginas disponibles con el `per_page` actual.
+          description: Cantidad de páginas que resultan del `total` con el `per_page` actual.
           x-translations:
             en:
-              description: Number of available pages for the current `per_page`.
+              description: Number of pages that result from `total` at the current `per_page`.
           example: 3
     RetryPolicy:
       type: object
@@ -19388,19 +19788,19 @@ components:
         sender_bank:
           type: string
           maxLength: 255
-          description: '**Nombre o código SPEI** del banco emisor. El código SPEI tiene 4 o 5 dígitos; 3 dígitos son el prefijo de la CLABE, no el código. Cuando falta o es incorrecto, la clave de rastreo puede aportarlo. Si aun así no puede resolverse, la respuesta es un estado HTTP `422`.'
+          description: '**Nombre o código SPEI** del banco emisor. El código SPEI tiene 4 o 5 dígitos; también se acepta el código corto de 3 dígitos, el del prefijo de la CLABE (por ejemplo, `137` es `40137`). Cuando falta o es incorrecto, la clave de rastreo puede aportarlo. Si aun así no puede resolverse, la respuesta es un estado HTTP `422`.'
           example: BANCO NACIONAL DE MEXICO
           x-translations:
             en:
-              description: '**SPEI name or code** of the sending bank. The SPEI code has 4 or 5 digits; 3 digits are the CLABE prefix, not the code. When it is missing or incorrect, the tracking key may provide it. If it still cannot be resolved, the response is an HTTP status `422`.'
+              description: '**SPEI name or code** of the sending bank. The SPEI code has 4 or 5 digits; the 3-digit short code, the CLABE prefix, is also accepted (for example, `137` is `40137`). When it is missing or incorrect, the tracking key may provide it. If it still cannot be resolved, the response is an HTTP status `422`.'
         receiver_bank:
           type: string
           maxLength: 255
-          description: '**Nombre / código SPEI** del banco receptor. El código SPEI tiene 4 o 5 dígitos; 3 dígitos son el prefijo de la CLABE, no el código. Es opcional cuando el banco puede identificarse a partir de `beneficiary_account`. Si no puede resolverse, la respuesta será un estado HTTP `422`.'
+          description: '**Nombre / código SPEI** del banco receptor. El código SPEI tiene 4 o 5 dígitos; también se acepta el código corto de 3 dígitos, el del prefijo de la CLABE (por ejemplo, `137` es `40137`). Es opcional cuando el banco puede identificarse a partir de `beneficiary_account`. Si no puede resolverse, la respuesta será un estado HTTP `422`.'
           example: BBVA MEXICO
           x-translations:
             en:
-              description: '**SPEI name / code** of the receiving bank. The SPEI code has 4 or 5 digits; 3 digits are the CLABE prefix, not the code. Optional when the bank can be identified from `beneficiary_account`. If it cannot be resolved, the response is HTTP status `422`.'
+              description: '**SPEI name / code** of the receiving bank. The SPEI code has 4 or 5 digits; the 3-digit short code, the CLABE prefix, is also accepted (for example, `137` is `40137`). Optional when the bank can be identified from `beneficiary_account`. If it cannot be resolved, the response is HTTP status `422`.'
         beneficiary_account:
           type: string
           pattern: ^(\d{10}|\d{16}|\d{18})$
@@ -20606,7 +21006,8 @@ components:
                     motivo. Valores de `reason`: `clave_embedded_date`: otra fecha en la
                     clave; `cutoff_18h`: cerca del corte de las 18:00; `dia_operacion`:
                     fecha de operación en el comprobante; `future_date`: siguiente día
-                    hábil en el comprobante; `date_retry`: sin fecha utilizable.
+                    hábil en el comprobante; `date_retry`: sin fecha utilizable, o el pago
+                    no apareció con la enviada.
 
                     Gemelos: `_send_date` y `tracking_key_status`.
                   x-translations:
@@ -20621,7 +21022,8 @@ components:
                         `clave_embedded_date`: another date in the key; `cutoff_18h`:
                         near the 18:00 cutoff; `dia_operacion`: operation date on the
                         receipt; `future_date`: next business day on the receipt;
-                        `date_retry`: no usable date.
+                        `date_retry`: no usable date, or the payment did not show up with
+                        the sent one.
 
                         Twins: `_send_date` and `tracking_key_status`.
                   properties:
@@ -21051,18 +21453,18 @@ components:
               - '012180004412345678'
         sender_bank:
           type: string
-          description: '**Nombre o código SPEI** del banco emisor, para corregir el leído del comprobante. Acepta un código de 4 o 5 dígitos, p. ej. `40012`, o el nombre, p. ej. `BANCO NACIONAL DE MEXICO`. Cuando no puede resolverse, la respuesta es `422`.'
+          description: '**Nombre o código SPEI** del banco emisor, para corregir el leído del comprobante. Acepta un código de 4 o 5 dígitos, p. ej. `40012`, el corto de 3 dígitos del prefijo de la CLABE, p. ej. `012`, o el nombre, p. ej. `BANCO NACIONAL DE MEXICO`. Cuando no puede resolverse, la respuesta es `422`.'
           example: '40012'
           x-translations:
             en:
-              description: '**SPEI name or code** of the sending bank, to correct the one read from the receipt. It accepts a code of 4 or 5 digits, e.g. `40012`, or the name, e.g. `BANCO NACIONAL DE MEXICO`. When it cannot be resolved, the response is `422`.'
+              description: '**SPEI name or code** of the sending bank, to correct the one read from the receipt. It accepts a code of 4 or 5 digits, e.g. `40012`, the 3-digit CLABE prefix, e.g. `012`, or the name, e.g. `BANCO NACIONAL DE MEXICO`. When it cannot be resolved, the response is `422`.'
         receiver_bank:
           type: string
-          description: '**Nombre o código SPEI** del banco receptor, para corregir el leído del comprobante. Acepta un código de 4 o 5 dígitos, p. ej. `40002`, o el nombre, p. ej. `BBVA MEXICO`. Cuando no puede resolverse, la respuesta es `422`.'
+          description: '**Nombre o código SPEI** del banco receptor, para corregir el leído del comprobante. Acepta un código de 4 o 5 dígitos, p. ej. `40002`, el corto de 3 dígitos del prefijo de la CLABE, p. ej. `002`, o el nombre, p. ej. `BBVA MEXICO`. Cuando no puede resolverse, la respuesta es `422`.'
           example: '40002'
           x-translations:
             en:
-              description: '**SPEI name or code** of the receiving bank, to correct the one read from the receipt. It accepts a code of 4 or 5 digits, e.g. `40002`, or the name, e.g. `BBVA MEXICO`. When it cannot be resolved, the response is `422`.'
+              description: '**SPEI name or code** of the receiving bank, to correct the one read from the receipt. It accepts a code of 4 or 5 digits, e.g. `40002`, the 3-digit CLABE prefix, e.g. `002`, or the name, e.g. `BBVA MEXICO`. When it cannot be resolved, the response is `422`.'
         recipient_is_bank:
           type: boolean
           default: false
@@ -28868,10 +29270,12 @@ components:
                           description: Fixed text that identifies the delivery as a test.
   responses:
     RateLimited:
-      description: 'Límite de tasa excedido (`rate_limit_exceeded`: espera unos segundos).'
+      description: |
+        Límite de solicitudes excedido (`rate_limit_exceeded`). La cabecera `Retry-After` y `meta.retry_after` indican los segundos de espera antes del reintento.
       x-translations:
         en:
-          description: 'Rate limit exceeded (`rate_limit_exceeded`: wait a few seconds).'
+          description: |
+            Request limit exceeded (`rate_limit_exceeded`). The `Retry-After` header and `meta.retry_after` indicate the number of seconds to wait before retrying.
           example:
             errors:
               - detail: You exceeded the request limit.
@@ -28882,31 +29286,31 @@ components:
           schema:
             type: integer
             example: 45
-          description: Segundos a esperar antes de reintentar. Coincide con la ventana de rate-limit del endpoint (típicamente 60s para listas, 1-5s para operaciones idempotentes en vuelo).
+          description: Segundos de espera antes del reintento. El mismo valor va en `meta.retry_after`.
           x-translations:
             en:
-              description: Seconds to wait before retrying. Matches the endpoint's rate-limit window (typically 60s for list endpoints, 1-5s for in-flight idempotent operations).
+              description: Seconds to wait before retrying. The same value is in `meta.retry_after`.
         X-RateLimit-Limit:
           schema:
             type: integer
-          description: Límite de solicitudes configurado para este bucket. Se emite en cada 429 y, en la API autenticada, también en las respuestas correctas, donde es el tope por clave del plan de la cuenta.
+          description: Tope de solicitudes de la ventana que se agotó. En las respuestas correctas de la API autenticada es el tope por cuenta del plan, o el de la credencial cuando es el más estrecho.
           x-translations:
             en:
-              description: Configured request cap for this bucket. It is emitted on every 429 and, on the authenticated API, also on successful responses, where it is the per-key cap of the account plan.
+              description: Request cap of the window that was exhausted. On the successful responses of the authenticated API it is the per-account cap of the plan, or the credential cap when it is the narrower one.
         X-RateLimit-Remaining:
           schema:
             type: integer
-          description: Solicitudes restantes en la ventana actual. Siempre 0 en el momento del 429; en una respuesta correcta de la API autenticada es lo que queda del tope por clave.
+          description: Solicitudes restantes en la ventana actual. Vale 0 en el 429; en una respuesta correcta de la API autenticada es lo que queda del tope.
           x-translations:
             en:
-              description: Requests remaining in the current window. Always 0 at the moment of the 429; on a successful response of the authenticated API it is what is left of the per-key cap.
+              description: Requests remaining in the current window. It is 0 on the 429; on a successful response of the authenticated API it is what is left of the cap.
         X-RateLimit-Reset:
           schema:
             type: integer
-          description: Unix epoch absoluto (segundos) en que se reinicia la ventana. Se emite en cada 429, junto con Retry-After, y en las respuestas correctas de la API autenticada.
+          description: Instante absoluto, en segundos Unix, en que se reinicia la ventana. Acompaña a `Retry-After` en el 429 y también va en las respuestas correctas de la API autenticada.
           x-translations:
             en:
-              description: Absolute Unix epoch (seconds) when the window resets. Emitted on every 429, alongside Retry-After, and on successful responses of the authenticated API.
+              description: Absolute instant, in Unix seconds, when the window resets. It accompanies `Retry-After` on the 429 and is also present on successful responses of the authenticated API.
       content:
         application/json:
           schema:
@@ -28920,16 +29324,52 @@ components:
                 docs_url: https://docs.veriko.mx/es/concepts/rate-limits
             meta:
               version: 1.51.0
+              api_version: v1
               request_id: f7a8b9c0d1e22e1d0c9b8a7f
+              datetime:
+                timezone: UTC
+                format: ISO 8601
               retry_after: 45
     Unauthorized:
-      description: Se requiere autenticación o las credenciales son inválidas
+      description: |
+        Falta la autenticación (`unauthorized`) o la credencial no es válida,
+        con el código propio de cada credencial (p. ej. `invalid_api_key` o
+        `invalid_access_token`).
+
+        Sin credencial no hay cabecera de desafío. Con una clave de API o un
+        token de acceso desconocido, caducado o revocado, la respuesta lleva
+        `WWW-Authenticate`.
+
+        El fallo de verificación de origen de una mutación de la consola
+        también es `401`
+        (`csrf_missing` o `csrf_mismatch`), no `403`.
       x-translations:
         en:
-          description: Authentication is required or the provided credentials are invalid.
+          description: |
+            Authentication is missing (`unauthorized`) or the credential is not
+            valid, with each credential's own code (e.g. `invalid_api_key` or
+            `invalid_access_token`).
+
+            With no credential there is no challenge header. With an unknown,
+            expired or revoked API key or access token, the response carries
+            `WWW-Authenticate`.
+
+            An origin-verification failure on a console mutation is also `401`
+            (`csrf_missing` or `csrf_mismatch`), not `403`.
           example:
             errors:
               - detail: This request requires authentication.
+                hint: Include your API key in the request.
+                docs_url: https://docs.veriko.mx/en/concepts/errors-taxonomy#unauthorized
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer error="invalid_token"
+          description: Desafío `Bearer error="invalid_token"` cuando la petición trajo una credencial Bearer que no se aceptó; puede llevar `error_description` con el motivo. Sin credencial, o con la sesión de la consola, no se emite.
+          x-translations:
+            en:
+              description: '`Bearer error="invalid_token"` when the request carried a Bearer credential that was not accepted; it may carry `error_description` with the reason. It is not emitted with no credential, or with a console session.'
       content:
         application/json:
           schema:
@@ -28939,17 +29379,66 @@ components:
               - status: '401'
                 code: unauthorized
                 detail: La petición necesita autenticación.
+                hint: Incluye tu clave de API en la petición.
+                docs_url: https://docs.veriko.mx/es/concepts/errors-taxonomy#unauthorized
             meta:
-              version: 1.51.0
+              version: 1.415.1
+              api_version: v1
               request_id: c4d5e6f7a8b99b8a7f6e5d4c
+              datetime:
+                timezone: UTC
+                format: ISO 8601
     Forbidden:
-      description: 'Permisos insuficientes. También `email_verification_required`: el correo electrónico de la cuenta no puede recibir mensajes y, hasta corregirlo o verificarlo, sólo se puede leer el perfil, corregir el correo electrónico y cerrar sesión.'
+      description: |
+        Permisos insuficientes (`permission_denied`).
+
+        También `email_verification_required`: el correo electrónico de la cuenta sin
+        verificar no puede recibir mensajes. Hasta corregirlo o verificarlo, sólo
+        quedan abiertas las rutas de perfil y estado, los avisos y
+        el contador de notificaciones.
+
+        También quedan abiertas la reautenticación, la consulta y aceptación de
+        documentos legales, la corrección y verificación del correo electrónico, cerrar
+        sesión y eliminar la cuenta. La respuesta lleva
+        `meta.email_verification` con la etapa y el motivo.
       x-translations:
         en:
-          description: 'Insufficient permissions. Also `email_verification_required`: the account''s email cannot receive mail and, until it is fixed or verified, only reading the profile, fixing the email, and logging out are allowed.'
+          description: |
+            Insufficient permissions (`permission_denied`).
+
+            Also `email_verification_required`: the account's unverified email
+            cannot receive mail. Until it is fixed or verified, only the account
+            profile and status routes, the notices and the notification counter
+            stay open.
+
+            Reauthentication, viewing and accepting legal documents, email
+            correction and verification, logging out, and deleting the account
+            also stay open. The response carries `meta.email_verification` with
+            the stage and the reason.
           example:
             errors:
-              - detail: You do not have permission to access this resource.
+              - detail: You do not have permission for this action in this scope.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer error="insufficient_scope", scope="validations.records.read"
+          description: |-
+            Sólo cuando la petición se autenticó con clave de API o token de acceso y
+            falta el permiso:
+
+            `Bearer error="insufficient_scope"` y, si se conoce, `scope` con el
+            permiso faltante, que también viaja en `meta.required_permission`. Con la
+            sesión de la consola no se emite.
+          x-translations:
+            en:
+              description: |-
+                Only when the request authenticated with an API key or access token and the
+                permission is missing:
+
+                `Bearer error="insufficient_scope"` and, when known, `scope` with the missing
+                permission, which also travels in `meta.required_permission`. It is not emitted
+                for a console session.
       content:
         application/json:
           schema:
@@ -28958,18 +29447,26 @@ components:
             errors:
               - status: '403'
                 code: permission_denied
-                detail: No tienes permiso para acceder a este recurso.
+                detail: No tienes permiso para esta acción en este ámbito.
             meta:
-              version: 1.51.0
+              version: 1.415.1
+              api_version: v1
               request_id: d5e6f7a8b9c00c9b8a7f6e5d
+              datetime:
+                timezone: UTC
+                format: ISO 8601
     PayloadTooLarge:
-      description: El cuerpo de la petición supera el tamaño máximo admitido (`body_too_large`).
+      description: |
+        El cuerpo de la petición supera el tamaño máximo de la ruta (`body_too_large`). El `detail` nombra ese máximo, que varía por familia de rutas.
       x-translations:
         en:
-          description: The request body exceeds the maximum accepted size (`body_too_large`).
+          description: |
+            The request body exceeds the maximum size for the route (`body_too_large`). The `detail` names that maximum, which varies by route family.
           example:
             errors:
               - detail: The body exceeds the 1 MB maximum.
+                hint: Send a smaller file.
+                docs_url: https://docs.veriko.mx/en/concepts/errors-taxonomy#body_too_large
       content:
         application/json:
           schema:
@@ -28979,48 +29476,78 @@ components:
               - status: '413'
                 code: body_too_large
                 detail: El cuerpo supera el máximo de 1 MB.
+                hint: Envía un archivo más ligero.
+                docs_url: https://docs.veriko.mx/es/concepts/errors-taxonomy#body_too_large
             meta:
               version: 1.51.0
+              api_version: v1
               request_id: 1a2b3c4d5e6ff6e5d4c3b2a1
+              datetime:
+                timezone: UTC
+                format: ISO 8601
     IdempotencyKeyInProgress:
-      description: Una petición con la misma `Idempotency-Key` aún se está procesando. Se debe reintentar después de los segundos que indica la cabecera `Retry-After`.
+      description: Una petición con la misma `Idempotency-Key` sigue en proceso en la misma organización y el mismo endpoint. La cabecera `Retry-After` y `meta.retry_after` indican los segundos de espera antes del reintento con la misma clave.
       x-translations:
         en:
           description: |
-            A request with the same `Idempotency-Key` is still being processed. The client must retry after the number of seconds indicated by the `Retry-After` header.
+            A request with the same `Idempotency-Key` is still being processed for the same organization and endpoint. The `Retry-After` header and `meta.retry_after` indicate the number of seconds to wait before retrying with the same key.
           example:
             errors:
               - detail: A request with this Idempotency-Key is still being processed.
+                docs_url: https://docs.veriko.mx/en/concepts/errors-taxonomy#idempotency_key_in_progress
       headers:
         Retry-After:
           schema:
             type: integer
             example: 2
-          description: Segundos a esperar antes de reintentar
+          description: Segundos de espera antes del reintento con la misma clave.
           x-translations:
             en:
-              description: Seconds to wait before retrying
+              description: Seconds to wait before retrying with the same key.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RetryAfterError'
+          example:
+            errors:
+              - status: '409'
+                code: idempotency_key_in_progress
+                detail: Ya hay una solicitud en curso con esta Idempotency-Key.
+                docs_url: https://docs.veriko.mx/es/concepts/errors-taxonomy#idempotency_key_in_progress
+            meta:
+              version: 1.51.0
+              retry_after: 2
+              api_version: v1
+              request_id: 2b3c4d5e6f7aa7f6e5d4c3b2
+              datetime:
+                timezone: UTC
+                format: ISO 8601
+    NotFound:
+      description: El recurso no existe o no es visible para la credencial que lo pide (`not_found`).
+      x-translations:
+        en:
+          description: The resource does not exist or is not visible to the credential asking for it (`not_found`).
+          example:
+            errors:
+              - detail: We could not find what you requested.
+                docs_url: https://docs.veriko.mx/en/concepts/errors-taxonomy#not_found
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
           example:
             errors:
-              - status: '409'
-                code: idempotency_key_in_progress
-                detail: Ya hay una solicitud en curso con esta Idempotency-Key.
+              - status: '404'
+                code: not_found
+                detail: No encontramos lo que pediste.
+                docs_url: https://docs.veriko.mx/es/concepts/errors-taxonomy#not_found
             meta:
-              version: 1.51.0
-              request_id: 2b3c4d5e6f7aa7f6e5d4c3b2
-    NotFound:
-      description: El recurso no existe o no es visible para el cliente
-      x-translations:
-        en:
-          description: The resource does not exist or is not visible to the client
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
+              version: 1.415.1
+              api_version: v1
+              request_id: c4d5e6f7a8b99b8a7f6e5d4c
+              datetime:
+                timezone: UTC
+                format: ISO 8601
     ValidationQueuedAccepted:
       description: Validación asíncrona aceptada. Se debe sondear `GET /v1/validations/{id}` hasta uno de los estados terminales (`valid`, `not_found`, `cep_unavailable`, `invalid`, `returned`, `failed`, `error`). `meta.next_poll_after_seconds` indica el intervalo recomendado para el primer sondeo. Sin `?async=1`, esta respuesta llega cuando la consulta a Banxico pasa de 45 segundos, con `meta.async_reason` en `sync_deadline`.
       x-translations:
@@ -29159,10 +29686,28 @@ components:
               version: 1.61.0
               request_id: 1a2b3c4d5e6ff6e5d4c3b2a1
     UnsupportedMediaType:
-      description: 'La petición no declara un `Content-Type` admitido (`unsupported_media_type`): las operaciones POST y PUT con cuerpo aceptan `application/json` o `multipart/form-data`. Las excepciones las documenta cada operación.'
+      description: |
+        La petición `POST` o `PUT` no declara un `Content-Type` admitido
+        (`unsupported_media_type`): se acepta `application/json` o
+        `multipart/form-data`.
+
+        Las excepciones las documenta cada operación (formulario de
+        autorización, correo electrónico crudo y entrega de CI).
+
+        El `detail` emitido dice «debe ser JSON» aunque `multipart/form-data`
+        también se acepta.
       x-translations:
         en:
-          description: 'The request does not declare a supported `Content-Type` (`unsupported_media_type`): POST and PUT operations with a body accept `application/json` or `multipart/form-data`. Each operation documents its exceptions.'
+          description: |
+            The `POST` or `PUT` request does not declare a supported
+            `Content-Type` (`unsupported_media_type`): `application/json` or
+            `multipart/form-data` is accepted.
+
+            Each operation documents its exceptions (authorization form, raw email, and
+            CI delivery).
+
+            The emitted `detail` says "must be JSON" even though
+            `multipart/form-data` is also accepted.
           example:
             errors:
               - detail: The content type must be JSON.
@@ -29176,7 +29721,7 @@ components:
                 code: unsupported_media_type
                 detail: El tipo de contenido debe ser JSON.
             meta:
-              version: 1.273.1
+              version: 1.415.1
   parameters:
     IdempotencyKeyHeader:
       name: Idempotency-Key
@@ -29186,11 +29731,43 @@ components:
         type: string
         pattern: ^[A-Za-z0-9_\-]{1,255}$
         example: 11111111-2222-3333-4444-555555555555
-      description: 'Llave opcional que garantiza que la petición se procese **exactamente una vez** dentro de un TTL de 24 horas. Los reintentos con la misma llave y el mismo cuerpo devuelven la respuesta cacheada con la cabecera `Idempotent-Replayed: true` (sin re-disparar webhooks) y sin crear una nueva validación. No se guardan las respuestas `5xx`, `429`, `408`, `401` ni `403`: un reintento con la misma llave se ejecuta de verdad. Las demás respuestas `4xx` (`400`, `404`, `409`, `422`) sí se guardan y se reproducen.'
+      description: |
+        Clave opcional, de 1 a 255 caracteres alfanuméricos, `_` o `-`. Garantiza
+        que la petición se procesa **exactamente una vez** dentro de un TTL de 24
+        horas, con alcance en la organización activa, el endpoint y la clave.
+
+        Un reintento con la misma clave y el mismo cuerpo devuelve la respuesta
+        guardada con `Idempotent-Replayed: true`, sin ejecutar la operación de
+        nuevo ni redisparar webhooks.
+
+        La misma clave con un cuerpo distinto responde `422`
+        `idempotency_key_reused`; con una petición en curso, `409`
+        `idempotency_key_in_progress`; con un formato inválido, `400`
+        `invalid_idempotency_key`.
+
+        No se guardan las respuestas `5xx`, `429`, `408`, `401` ni `403`: el
+        reintento se ejecuta de verdad. Las demás `4xx` de la operación (`400`,
+        `404`, `409`, `422`, entre otras) sí se guardan y se reproducen.
       x-translations:
         en:
           description: |
-            Optional client-generated key (Stripe-style) that guarantees the request is processed **exactly once** within a 24-hour TTL. The scope is `(user_id, endpoint, key)`. Retries with the same key and the same body return the byte-for-byte cached response with the `Idempotent-Replayed: true` header, without consuming rate-limit quota, without re-firing webhooks, and without creating a new `validations` row. Same key with a different body → 422 `idempotency_key_reused`. Same key with an in-flight request → 409 `idempotency_key_in_progress`. `5xx`, `429`, `408`, `401` and `403` responses are not cached (retries with the same key are processed for real); the other `4xx` responses (`400`, `404`, `409`, `422`) are cached and replayed. Format: 1–255 characters, alphanumeric + `_` + `-`.
+            Optional key, 1 to 255 alphanumeric characters, `_` or `-`. It
+            guarantees the request is processed **exactly once** within a 24-hour
+            TTL, scoped to the active organization, the endpoint and the key.
+
+            A retry with the same key and the same body returns the stored
+            response with `Idempotent-Replayed: true`, without running the
+            operation again or re-firing webhooks.
+
+            The same key with a different body responds `422`
+            `idempotency_key_reused`; with a request in flight, `409`
+            `idempotency_key_in_progress`; with an invalid format, `400`
+            `invalid_idempotency_key`.
+
+            `5xx`, `429`, `408`, `401` and `403` responses are not stored: the
+            retry is processed for real. The other `4xx` responses from the
+            operation (`400`, `404`, `409`, `422`, among others) are stored and
+            replayed.
     ViewAsHeader:
       name: X-View-As
       in: header
@@ -29198,11 +29775,46 @@ components:
       schema:
         type: string
         description: Pase de sólo lectura para ver el detalle como lo ve su dueño.
+        x-translations:
+          en:
+            description: Read-only pass to view the detail as its owner sees it.
         example: eyJhbGciOiJIUzI1NiJ9.e30.sig
-      description: Pase de sólo lectura para ver el detalle de una validación como lo ve su dueño, emitido desde el panel de administración. La API responde lo que respondería al dueño, sólo en lecturas (`GET`/`HEAD`) de las rutas del detalle; cualquier escritura se rechaza con `403` `view_as_read_only`. Un pase de otra sesión o caducado responde `401` (`view_as_invalid`, `view_as_expired`); sin el permiso responde `403` (`view_as_forbidden`); una ruta fuera de la lista responde `403` (`view_as_route_not_allowed`).
+      description: |
+        Pase de sólo lectura, válido por 30 minutos, para ver el detalle de una
+        validación como lo ve su dueño, emitido desde el panel de administración.
+
+        La API responde como respondería al dueño, sólo en lecturas (`GET`/`HEAD`)
+        del detalle y de las lecturas que lo acompañan.
+
+        Cualquier escritura se rechaza con `403` `view_as_read_only`. Con clave
+        de API o token, presentar el pase responde `403` `view_as_session_only`:
+        el pase sólo vale con la sesión.
+
+        Un pase inválido, de otra persona, de otra sesión o caducado responde
+        `401` (`view_as_invalid`, `view_as_expired`); sin el permiso responde
+        `403` (`view_as_forbidden`).
+
+        Una ruta fuera de la lista, o el detalle de otra validación, responde
+        `403` (`view_as_route_not_allowed`).
       x-translations:
         en:
-          description: Read-only pass to view a validation detail as its owner sees it, issued from the administration panel. The API answers what it would answer to the owner, only on reads (`GET`/`HEAD`) of the detail routes; any write is rejected with `403` `view_as_read_only`. A pass from another session or an expired one responds `401` (`view_as_invalid`, `view_as_expired`); without the permission it responds `403` (`view_as_forbidden`); a route outside the list responds `403` (`view_as_route_not_allowed`).
+          description: |
+            Read-only pass, valid for 30 minutes, to view a validation detail as
+            its owner sees it, issued from the administration panel.
+
+            The API answers as it would answer the owner, only on reads
+            (`GET`/`HEAD`) of the detail and the reads that accompany it.
+
+            Any write is rejected with `403` `view_as_read_only`. With an API key
+            or a token, presenting the pass responds `403`
+            `view_as_session_only`: the pass is only valid with the session.
+
+            An invalid pass, or one from another person, another session or
+            expired, responds `401` (`view_as_invalid`, `view_as_expired`);
+            without the permission it responds `403` (`view_as_forbidden`).
+
+            A route outside the list, or another validation's detail, responds
+            `403` (`view_as_route_not_allowed`).
     AsyncQueryParam:
       name: async
       in: query
@@ -29239,10 +29851,20 @@ components:
       schema:
         type: string
         example: '"9b2d4c7e1f0a3b6d8e5c2a7f4b1d9e0c3a6f8b2d"'
-      description: '**ETag** recibido en una respuesta anterior, tal cual (débil `W/"…"` en una validación, fuerte en los catálogos públicos). Si el recurso no ha cambiado, el server responde `304 Not Modified` (sin cuerpo) y evita mandar los datos de nuevo.'
+      description: |-
+        **ETag** recibido en una respuesta anterior, enviado tal cual, con las comillas y con el prefijo débil
+        `W/` cuando lo trae.
+
+        Si coincide con el ETag vigente del recurso, la respuesta es `304 Not Modified`, sin cuerpo, y los
+        datos no se mandan de nuevo.
       x-translations:
         en:
-          description: '**ETag** received in a previous response, sent as is (weak `W/"…"` on a validation, strong on the public catalogs). If the resource has not changed, the server responds `304 Not Modified` (no body) and avoids sending the data again.'
+          description: |-
+            **ETag** received in a previous response, sent as is, with the quotes and with the weak `W/` prefix
+            when it carries one.
+
+            If it matches the resource's current ETag, the response is `304 Not Modified`, with no body, and the
+            data is not sent again.
     WebhookSignatureHeader:
       name: X-Webhook-Signature
       in: header
