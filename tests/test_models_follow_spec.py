@@ -13,7 +13,12 @@ from typing import Any
 
 import pytest
 
-from spec_support import load_spec, response_properties, schema_named, schema_properties
+from spec_support import (
+    load_spec,
+    response_properties,
+    schema_named,
+    schema_properties,
+)
 from veriko import responses
 from veriko._base import ApiObject
 from veriko.models import (
@@ -76,7 +81,9 @@ def test_typed_fields_exist_in_the_spec(
     model: type[Any], schema: str, location: str, own: set[str]
 ) -> None:
     properties = schema_properties(load_spec()["components"]["schemas"][schema])
-    if location == "attributes":
+    if model is Validation:
+        properties = _validation_attributes()
+    elif location == "attributes":
         properties = schema_properties(properties["attributes"])
 
     fields = {field.name for field in dataclasses.fields(model)} - own
@@ -93,16 +100,19 @@ def _attributes(schema: str) -> dict[str, Any]:
     return attributes_
 
 
-def _validation_attribute(name: str) -> dict[str, Any]:
+def _validation_attributes() -> dict[str, Any]:
+    """The attributes of a validation, with the ones only its detail declares."""
     schemas = load_spec()["components"]["schemas"]
-    attributes_ = schema_properties(schema_properties(schemas["Validation"])["attributes"])
-    return schema_properties(attributes_[name])
+    common = schema_properties(schema_properties(schemas["Validation"])["attributes"])
+    return {**common, **response_properties("GET", "/validations/{id}", "200")}
+
+
+def _validation_attribute(name: str) -> dict[str, Any]:
+    return schema_properties(_validation_attributes()[name])
 
 
 def _validation_array_item(name: str) -> dict[str, Any]:
-    schemas = load_spec()["components"]["schemas"]
-    attributes_ = schema_properties(schema_properties(schemas["Validation"])["attributes"])
-    return schema_properties(attributes_[name]["items"])
+    return schema_properties(_validation_attributes()[name]["items"])
 
 
 NESTED: list[tuple[type[Any], Any, set[str]]] = [
