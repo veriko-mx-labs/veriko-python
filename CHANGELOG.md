@@ -7,6 +7,40 @@ versiones según [SemVer](https://semver.org/lang/es/).
 
 Sin cambios todavía.
 
+## [0.9.0] — 2026-12-25
+
+### Añadido
+
+- `usage.api_requests()` e `iter_api_requests()`, con el tipo `ApiRequest`: las peticiones hechas con
+  clave de API.
+- `source_validation_id` en `validate_transfer()`, `validations.validate()` y `validations.enqueue()`
+  corrige una validación anterior.
+- `Validation` expone `corrected_from`, `corrected_to`, `masked_account`, `field_errors`,
+  `image_available` y `beneficiary_saved`, con los tipos `CorrectionLink`, `MaskedAccount` y `FieldError`.
+  `ValidationSummary` expone `error_code`.
+- `beneficiaries.list()` admite `page`, `per_page`, `q`, `date` y `banks`, y `webhooks.list()` admite
+  `page`, `per_page` y `q`. `beneficiaries.iter()` y `webhooks.iter()` recorren todas las páginas.
+- `billing.get_subscription()` y `billing.subscription()` admiten `session_id`. `BillingSubscription`
+  expone `checkout_session`, `pause`, `contracted_quantity`, `contracted_stripe_price_id` y
+  `contracted_unit_amount`.
+- La cuota expone `percentage`, `threshold`, `quota_kind` y `renews` en `usage.api_usage()`, y
+  `percentage` y `threshold` en `usage.summary()`.
+- `BanxicoStatus.bank_connections` y `SpeiCalendar.weekend_non_business_days`.
+
+### Cambiado
+
+- `beneficiaries.list()` y `webhooks.list()` devuelven una página de 50 elementos por omisión, con el
+  total en `meta["pagination"]`. Para recorrerlos todos se usa `iter()`.
+- El spec versionado es el 1.431.0.
+
+### Corregido
+
+- `usage.api_usage()` lee las métricas de `data.attributes`, que es donde la API las entrega.
+
+### Retirado
+
+- `RetryAttempt.proxy_pool_member`, que la API ya no envía.
+
 ## [0.8.4] — 2026-11-28
 
 ### Cambiado
