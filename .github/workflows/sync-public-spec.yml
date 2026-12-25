@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   sync:
-    uses: veriko-mx-labs/.github/.github/workflows/sync-public-spec.yml@39a6ff721b020af5a33fb370b62a829eaacbeab3
+    uses: veriko-mx-labs/.github/.github/workflows/sync-public-spec.yml@258e88af18fca04926a1cb102d2e4f0f743bbb32
     with:
       regenerate_command: 'true'
       auto_merge: true
