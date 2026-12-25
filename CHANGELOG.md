@@ -18,6 +18,8 @@ Sin cambios todavía.
 - `Validation` expone `corrected_from`, `corrected_to`, `masked_account`, `field_errors`,
   `image_available` y `beneficiary_saved`, con los tipos `CorrectionLink`, `MaskedAccount` y `FieldError`.
   `ValidationSummary` expone `error_code`.
+- `Validation.bank_health`, con el tipo `BankHealthFinding`: la salud de conexión SPEI de los bancos
+  cuando Banxico no encuentra el pago. También viaja en los eventos de webhook.
 - `beneficiaries.list()` admite `page`, `per_page`, `q`, `date` y `banks`, y `webhooks.list()` admite
   `page`, `per_page` y `q`. `beneficiaries.iter()` y `webhooks.iter()` recorren todas las páginas.
 - `billing.get_subscription()` y `billing.subscription()` admiten `session_id`. `BillingSubscription`
@@ -29,13 +31,14 @@ Sin cambios todavía.
 
 ### Cambiado
 
-- `beneficiaries.list()` y `webhooks.list()` devuelven una página de 50 elementos por omisión, con el
-  total en `meta["pagination"]`. Para recorrerlos todos se usa `iter()`.
-- El spec versionado es el 1.431.0.
+- El spec versionado es el 1.432.0.
 
 ### Corregido
 
 - `usage.api_usage()` lee las métricas de `data.attributes`, que es donde la API las entrega.
+- `beneficiaries.list()` y `webhooks.list()` devuelven la lista completa cuando la API la reparte en
+  varias páginas. Con `page` o `per_page` devuelven sólo esa página, con el total en
+  `meta["pagination"]`.
 
 ### Retirado
 

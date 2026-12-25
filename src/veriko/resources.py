@@ -17,7 +17,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from ._base import ApiDict, ApiList, attach
 from ._compat import merge_legacy_kwargs
@@ -74,6 +74,7 @@ from .pagination import (
     VALIDATIONS_PAGE,
     WEBHOOKS_PAGE,
     Page,
+    PageSize,
     iterate_pages,
 )
 from .responses import (
@@ -101,6 +102,8 @@ from .responses import (
     UserProfile,
     ValidationStats,
 )
+
+T = TypeVar("T")
 
 CEP_FORMATS = ("xml", "pdf")
 EXPORT_FORMATS = ("csv", "xlsx")
@@ -242,6 +245,25 @@ def _filters(filters: Mapping[str, Any]) -> dict[str, Any]:
     for name in ("status", "banks"):
         query[name] = _comma_list(query.get(name))
     return _clean(query)
+
+
+def _listed(
+    fetch: Callable[[int | None, int | None], Page[T]],
+    page: int | None,
+    per_page: int | None,
+    size: PageSize,
+) -> ApiList[T]:
+    """One page when `page` or `per_page` is given; otherwise the items of every page."""
+    if page is not None or per_page is not None:
+        result = fetch(page, per_page)
+        return ApiList(result.items, meta=result.meta)
+
+    current = fetch(None, size.maximum)
+    items = list(current.items)
+    while current.has_next and current.items:
+        current = fetch(current.page + 1, size.maximum)
+        items.extend(current.items)
+    return ApiList(items, meta=current.meta)
 
 
 def _comma_list(value: Any) -> Any:
@@ -1224,14 +1246,18 @@ class Webhooks(_Resource):
     def list(
         self, *, page: int | None = None, per_page: int | None = None, q: str | None = None
     ) -> ApiList[WebhookEndpoint]:
-        """Lists the registered endpoints, without their secrets, one page at a time.
+        """Lists the registered endpoints, without their secrets.
 
-        `GET /v1/webhooks`. A page carries 50 endpoints without `per_page`, and 100 at
-        most; `meta["pagination"]` has the totals and `iter()` walks every page. `q`
-        searches the URL and the description.
+        `GET /v1/webhooks`. Without `page` or `per_page` it reads every page and returns
+        the whole list; with either, that page only (50 by default, 100 at most), with the
+        totals in `meta["pagination"]`. `q` searches the URL and the description.
         """
-        result = self._page(page=page, per_page=per_page, q=q)
-        return ApiList(result.items, meta=result.meta)
+        return _listed(
+            lambda number, size: self._page(page=number, per_page=size, q=q),
+            page,
+            per_page,
+            WEBHOOKS_PAGE,
+        )
 
     def iter(
         self,
@@ -1628,24 +1654,29 @@ class Beneficiaries(_Resource):
         date: str | None = None,
         banks: str | Sequence[str] | None = None,
     ) -> ApiList[Beneficiary]:
-        """Lists the saved beneficiary accounts, one page at a time, newest first.
+        """Lists the saved beneficiary accounts, newest first.
 
-        `GET /beneficiaries`. A page carries 50 accounts without `per_page`, and 100 at
-        most; `meta["pagination"]` has the totals and `iter()` walks every page. The
+        `GET /beneficiaries`. Without `page` or `per_page` it reads every page and returns
+        the whole list; with either, that page only (50 by default, 100 at most), with the
+        totals in `meta["pagination"]`. The
         `with_archived` filter is `0` for active only, `1` for archived only; without
         it, both. `q` searches the alias, the bank name and the account number,
         `date` is the creation day as `YYYY-MM-DD`, and `banks` accepts bank keys as a
         list or comma-separated.
         """
-        result = self._page(
-            page=page,
-            per_page=per_page,
-            with_archived=with_archived,
-            q=q,
-            date=date,
-            banks=banks,
+        return _listed(
+            lambda number, size: self._page(
+                page=number,
+                per_page=size,
+                with_archived=with_archived,
+                q=q,
+                date=date,
+                banks=banks,
+            ),
+            page,
+            per_page,
+            BENEFICIARIES_PAGE,
         )
-        return ApiList(result.items, meta=result.meta)
 
     def iter(
         self,
@@ -2074,7 +2105,7 @@ class Usage(_Resource):
     def api_requests(
         self, *, page: int | None = None, per_page: int | None = None
     ) -> Page[ApiRequest]:
-        """Lists the requests made with an API key, newest first.
+        """Lists the requests your integration made, newest first.
 
         `GET /api/requests`. A page carries 25 rows without `per_page`, and 100 at
         most. It includes the test-bank requests and those that answered with an

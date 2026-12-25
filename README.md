@@ -218,6 +218,12 @@ Banxico:
 
 Con `tracking_key_truncated`, vuelve a validar con la clave de rastreo completa.
 
+`Validation.bank_health` acompaña a un `not_found` cuando alguno de los bancos tiene un hallazgo en su
+conexión con el SPEI, a la hora de la operación o ahora. Cada `BankHealthFinding` trae `role` (`sender`
+o `receiver`), `bank_name`, `state` (`disconnected`, `coas`, `intermittent` o `recent_outage`) y las
+lecturas `operation` y `current`. Es un aviso y no cambia el veredicto. Vale `None` cuando no hay
+hallazgo, lo que no afirma que los bancos estén conectados.
+
 ### Varias cuentas candidatas
 
 Cuando no se sabe qué cuenta recibió la transferencia, envía `candidate_accounts` (de 2 hasta el límite
@@ -305,8 +311,8 @@ tipo con `is_validation_event`, `is_billing_event` e `is_test`. `webhooks.test(i
 prueba, `webhooks.deliveries()` e `iter_deliveries()` leen el historial, y `export_deliveries()` lo
 descarga.
 
-`webhooks.list()` devuelve una página de endpoints (50 por omisión, 100 como máximo) y admite `page`,
-`per_page` y `q`; el total está en `meta["pagination"]`. `webhooks.iter()` los recorre todos.
+`webhooks.list()` devuelve todos los endpoints y admite `q`. Con `page` o `per_page` devuelve sólo esa
+página, con el total en `meta["pagination"]`. `webhooks.iter()` los recorre página por página.
 
 ### Rota el secreto
 
@@ -470,9 +476,9 @@ También están disponibles `error.codes`, `error.field_errors`, `error.has_code
 `validate_account(account, type=None)`, que revisa la estructura de una cuenta CLABE, tarjeta o número
 de celular sin consumir cuota.
 
-`list()` devuelve una página de cuentas (50 por omisión, 100 como máximo). Admite `page`, `per_page`, `q`,
-`date`, `banks` y `with_archived`, y deja el total en `meta["pagination"]`. `iter()` recorre todas las
-páginas:
+`list()` devuelve todas las cuentas y admite `q`, `date`, `banks` y `with_archived`. Con `page` o
+`per_page` (100 como máximo) devuelve sólo esa página, con el total en `meta["pagination"]`. `iter()` las
+recorre y pide cada página cuando hace falta:
 
 ```python
 for account in client.beneficiaries.iter(q="proveedor", banks=["40012", "40002"]):

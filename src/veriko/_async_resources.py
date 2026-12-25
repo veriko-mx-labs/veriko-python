@@ -442,7 +442,7 @@ class AsyncWebhooks(_AsyncResource):
     async def list(
         self, *, page: int | None = None, per_page: int | None = None, q: str | None = None
     ) -> ApiList[WebhookEndpoint]:
-        """Lists the registered endpoints, without their secrets, one page at a time."""
+        """Lists the registered endpoints, without their secrets."""
         call = _run(self._resource.list, page=page, per_page=per_page, q=q)
         return cast("ApiList[WebhookEndpoint]", await call)
 
@@ -656,7 +656,7 @@ class AsyncBeneficiaries(_AsyncResource):
         date: str | None = None,
         banks: str | Sequence[str] | None = None,
     ) -> ApiList[Beneficiary]:
-        """Lists the saved beneficiary accounts, one page at a time, newest first."""
+        """Lists the saved beneficiary accounts, newest first."""
         call = _run(
             self._resource.list,
             with_archived=with_archived,
@@ -879,7 +879,7 @@ class AsyncUsage(_AsyncResource):
     async def api_requests(
         self, *, page: int | None = None, per_page: int | None = None
     ) -> Page[ApiRequest]:
-        """Lists the requests made with an API key, newest first."""
+        """Lists the requests your integration made, newest first."""
         call = _run(self._resource.api_requests, page=page, per_page=per_page)
         return cast("Page[ApiRequest]", await call)
 

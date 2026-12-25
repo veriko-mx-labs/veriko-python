@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
-from conftest import RecordingServer
+from conftest import RecordedResponse, RecordingServer
 from veriko import ConfigurationError, InvalidRequestError, Veriko
 
 IMPORT_ID = "42"
@@ -56,7 +57,7 @@ def test_registering_without_an_account_does_not_reach_the_api(
     assert server.requests == []
 
 
-def test_list_returns_the_unpaginated_list(client: Veriko, server: RecordingServer) -> None:
+def test_list_returns_the_whole_list(client: Veriko, server: RecordingServer) -> None:
     server.enqueue_recording("beneficiaries-list")
 
     beneficiaries = client.beneficiaries.list()
@@ -321,7 +322,9 @@ def test_the_list_keeps_its_pagination_and_the_filters(
 
     accounts = client.beneficiaries.list(q="Proveedor", banks=["40012", "40002"])
 
-    assert server.requests[0].path == "/v1/beneficiaries?q=Proveedor&banks=40012%2C40002"
+    assert (
+        server.requests[0].path == "/v1/beneficiaries?per_page=100&q=Proveedor&banks=40012%2C40002"
+    )
     assert isinstance(accounts, list)
     assert accounts.meta["pagination"]["total"] == 2
 
@@ -333,3 +336,37 @@ def test_walk_every_beneficiary(client: Veriko, server: RecordingServer) -> None
 
     assert [account.id for account in accounts] == ["42", "43"]
     assert server.requests[0].path == "/v1/beneficiaries?page=1&per_page=100&with_archived=0"
+
+
+def _listed_page(page: int, account_id: str, *, total_pages: int = 2) -> RecordedResponse:
+    item = {
+        "type": "beneficiary",
+        "id": account_id,
+        "attributes": {"account_number": "012180004412345678", "account_type": "clabe"},
+    }
+    pagination = {"page": page, "per_page": 1, "total": total_pages, "total_pages": total_pages}
+    body = {"data": [item], "meta": {"pagination": pagination}}
+    return RecordedResponse(
+        status=200,
+        body=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+
+
+def test_list_without_a_page_reads_them_all(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue(_listed_page(1, "1")).enqueue(_listed_page(2, "2"))
+
+    accounts = client.beneficiaries.list(with_archived="0")
+
+    assert [account.id for account in accounts] == ["1", "2"]
+    assert server.requests[1].path == "/v1/beneficiaries?page=2&per_page=100&with_archived=0"
+
+
+def test_list_with_a_page_reads_only_that_one(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue(_listed_page(1, "1"))
+
+    accounts = client.beneficiaries.list(per_page=1)
+
+    assert [account.id for account in accounts] == ["1"]
+    assert len(server.requests) == 1
+    assert accounts.meta["pagination"]["total_pages"] == 2

@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.431.0
+  version: 1.432.0
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -26080,6 +26080,179 @@ components:
           x-translations:
             en:
               description: Bank of the detected account. `null` when the receipt does not show it.
+    BankHealthFinding:
+      type: object
+      description: |-
+        Hallazgo de conexión SPEI de uno de los bancos de la validación, derivado de
+        los periodos que publica el Monitor de conexiones del SPEI® de Banco de
+        México (monspei). Sólo aparece en `bank_health` cuando Banxico no encontró
+        el pago (`not_found`) y hay hallazgo: a la hora de la operación, ahora, o en
+        ambos momentos. Es un aviso: no cambia el veredicto del CEP (`status` ni
+        `banxico_status`), ni el cobro, ni los reintentos, y no acompaña a ningún
+        otro resultado. Las etiquetas de estado se derivan de los periodos
+        publicados; Banxico no las publica. Mide la conexión del banco con el SPEI,
+        no su app ni sus canales.
+      x-translations:
+        en:
+          description: |-
+            SPEI connection finding for one of the validation's banks, derived from
+            the periods published by Banco de México's SPEI® connection monitor
+            (monspei). It only appears in `bank_health` when Banxico did not find
+            the payment (`not_found`) and there is a finding: at the time of the
+            transfer, now, or both. It is a warning: it does not change the CEP
+            verdict (`status` or `banxico_status`), billing, or retries, and it does
+            not accompany any other result. The state labels are derived from the
+            published periods; Banxico does not publish them. It measures the bank's
+            SPEI connection, not its app or channels.
+      required:
+        - role
+        - bank_code
+        - bank_name
+        - state
+        - operation
+        - current
+        - since
+        - verified_at
+        - source_url
+      properties:
+        role:
+          type: string
+          enum:
+            - sender
+            - receiver
+          description: 'Papel del banco en la transferencia — `sender`: banco emisor; `receiver`: banco receptor. Si el mismo banco es emisor y receptor y tiene hallazgo, hay una entrada por papel.'
+          example: receiver
+          x-translations:
+            en:
+              description: 'The bank''s role in the transfer — `sender`: sending bank; `receiver`: receiving bank. If the same bank is both sender and receiver and has a finding, there is one entry per role.'
+        bank_code:
+          type: string
+          description: Clave de la institución en el catálogo de Banxico (prefijo CLABE de 5 dígitos).
+          example: '40012'
+          x-translations:
+            en:
+              description: Institution code in the Banxico catalogue (5-digit CLABE prefix).
+        bank_name:
+          type: string
+          description: Nombre de la institución tal como lo publica el catálogo de Banxico.
+          example: BBVA MEXICO
+          x-translations:
+            en:
+              description: Institution name as published in the Banxico catalogue.
+        state:
+          type: string
+          enum:
+            - disconnected
+            - coas
+            - intermittent
+            - recent_outage
+          description: 'Estado principal del hallazgo: el de la hora de la operación (`operation.state`) cuando lo hubo, y si no, el actual (`current.state`). Valores — `disconnected`: sin conexión SPEI; `coas`: en contingencia semiautomática (COAS), que no es tiempo real; `intermittent`: huecos repetidos en las horas cercanas; `recent_outage`: una falla reciente ya resuelta.'
+          example: disconnected
+          x-translations:
+            en:
+              description: 'Main finding state: the one at the time of the transfer (`operation.state`) when there was one, otherwise the current one (`current.state`). Values — `disconnected`: no SPEI connection; `coas`: on semi-automatic contingency (COAS), which is not real time; `intermittent`: repeated gaps in the surrounding hours; `recent_outage`: a recent outage already resolved.'
+        operation:
+          type: object
+          required:
+            - state
+            - since
+            - until
+          description: 'Cómo estaba la conexión del banco a la hora de la operación, según el histórico propio de periodos. Es la lectura principal: explica por qué una transferencia pudo tardar o no aparecer aunque hoy el banco ya esté conectado.'
+          x-translations:
+            en:
+              description: 'How the bank''s connection stood at the time of the transfer, according to the stored period history. This is the main reading: it explains why a transfer may have been delayed or not found even if the bank is connected again today.'
+          properties:
+            state:
+              type: string
+              enum:
+                - disconnected
+                - coas
+                - intermittent
+                - recent_outage
+                - connected
+                - unknown
+              description: 'Estado a la hora de la operación — `disconnected`: sin conexión SPEI; `coas`: en contingencia semiautomática (COAS), que no es tiempo real; `intermittent`: huecos repetidos en las horas cercanas; `recent_outage`: una falla reciente ya resuelta; `connected`: conectado en ese momento; `unknown`: sin dato para afirmarlo, así que no afirma que el banco esté conectado.'
+              example: disconnected
+              x-translations:
+                en:
+                  description: 'State at the time of the transfer — `disconnected`: no SPEI connection; `coas`: on semi-automatic contingency (COAS), which is not real time; `intermittent`: repeated gaps in the surrounding hours; `recent_outage`: a recent outage already resolved; `connected`: connected at that moment; `unknown`: no data to assert it, so it does not claim the bank is connected.'
+            since:
+              oneOf:
+                - $ref: '#/components/schemas/TimestampUTC'
+                - type: 'null'
+              description: Inicio del hallazgo que cubría la hora de la operación (inicio del hueco o de la contingencia), en UTC. `null` cuando no hubo hallazgo en ese momento o no se conoce el inicio.
+              example: '2026-04-11T14:20:00Z'
+              x-translations:
+                en:
+                  description: Start of the finding covering the time of the transfer (start of the gap or contingency), in UTC. `null` when there was no finding at that moment or the start is unknown.
+            until:
+              oneOf:
+                - $ref: '#/components/schemas/TimestampUTC'
+                - type: 'null'
+              description: Fin de ese hallazgo, en UTC, cuando ya se resolvió. `null` cuando seguía vigente al verificarse, cuando no hubo hallazgo a la hora de la operación o cuando no se conoce el fin.
+              example: '2026-04-11T15:05:00Z'
+              x-translations:
+                en:
+                  description: End of that finding, in UTC, once resolved. `null` when it was still in effect when checked, when there was no finding at the time of the transfer, or when the end is unknown.
+        current:
+          type: object
+          required:
+            - state
+            - since
+          description: Cómo está la conexión del banco ahora, al procesarse la validación, con el último dato fresco del monitor.
+          x-translations:
+            en:
+              description: How the bank's connection stands now, when the validation is processed, with the latest fresh monitor data.
+          properties:
+            state:
+              type: string
+              enum:
+                - disconnected
+                - coas
+                - intermittent
+                - recent_outage
+                - connected
+                - unknown
+              description: 'Estado vigente ahora — `disconnected`: sin conexión SPEI; `coas`: en contingencia semiautomática (COAS), que no es tiempo real; `intermittent`: huecos repetidos en las horas cercanas; `recent_outage`: una falla reciente ya resuelta; `connected`: conectado en ese momento; `unknown`: sin dato para afirmarlo, así que no afirma que el banco esté conectado.'
+              example: connected
+              x-translations:
+                en:
+                  description: 'Current state — `disconnected`: no SPEI connection; `coas`: on semi-automatic contingency (COAS), which is not real time; `intermittent`: repeated gaps in the surrounding hours; `recent_outage`: a recent outage already resolved; `connected`: connected at that moment; `unknown`: no data to assert it, so it does not claim the bank is connected.'
+            since:
+              oneOf:
+                - $ref: '#/components/schemas/TimestampUTC'
+                - type: 'null'
+              description: Desde cuándo rige el hallazgo actual, en UTC. `null` cuando no hay hallazgo actual o no se conoce el inicio.
+              example: null
+              x-translations:
+                en:
+                  description: Since when the current finding applies, in UTC. `null` when there is no current finding or the start is unknown.
+        since:
+          oneOf:
+            - $ref: '#/components/schemas/TimestampUTC'
+            - type: 'null'
+          description: 'Inicio del hallazgo principal (`state`): `operation.since` cuando el hallazgo es el de la hora de la operación y `current.since` cuando es el actual. `null` cuando no se conoce el inicio.'
+          example: '2026-04-11T14:20:00Z'
+          x-translations:
+            en:
+              description: 'Start of the main finding (`state`): `operation.since` when the finding is the one at the time of the transfer and `current.since` when it is the current one. `null` when the start is unknown.'
+        verified_at:
+          oneOf:
+            - $ref: '#/components/schemas/TimestampUTC'
+            - type: 'null'
+          description: Última ingesta buena del monitor con la que se leyó el estado actual, en UTC. `null` cuando el hallazgo sale sólo del histórico y aún no hay una ingesta buena con la que contrastar el estado actual.
+          example: '2026-04-11T15:28:00Z'
+          x-translations:
+            en:
+              description: Last successful monitor ingest used to read the current state, in UTC. `null` when the finding comes only from history and there is no successful ingest yet to check the current state against.
+        source_url:
+          type: string
+          format: uri
+          description: 'Atribución de la fuente de los periodos de conexión: la página pública del Monitor de conexiones del SPEI® de Banco de México.'
+          example: https://www.banxico.org.mx/monspei/
+          x-translations:
+            en:
+              description: 'Source attribution for the connection periods: the public page of Banco de México''s SPEI® connection monitor.'
     ValidationErrorCode:
       type: string
       description: |
@@ -27482,6 +27655,53 @@ components:
                         With `false`, a `valid` does not prove payment to the
                         expected account; the comparison uses
                         `banxico_result.beneficiaryAccount`.
+                bank_health:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: '#/components/schemas/BankHealthFinding'
+                  description: |-
+                    Salud de conexión SPEI de los bancos de la transferencia.
+                    Aditivo y sólo cuando Banxico no encontró el pago (`not_found`)
+                    y hay hallazgo —a la hora de la operación, ahora, o en ambos—:
+                    sin hallazgo el atributo no aparece, nunca va vacío ni en
+                    `null`, y su ausencia no afirma que los bancos estén conectados.
+                    Una entrada por papel (`sender`/`receiver`) con hallazgo; el
+                    estado principal es el de la hora de la operación y `current`
+                    dice cómo está el banco ahora. El mismo aviso va en texto en
+                    `normalization_warnings`. No cambia el veredicto del CEP. En la
+                    lista de validaciones sólo viaja el texto; el atributo
+                    estructurado va en el detalle y en los webhooks.
+                  example:
+                    - role: receiver
+                      bank_code: '40012'
+                      bank_name: BBVA MEXICO
+                      state: disconnected
+                      operation:
+                        state: disconnected
+                        since: '2026-04-11T14:20:00Z'
+                        until: '2026-04-11T15:05:00Z'
+                      current:
+                        state: connected
+                        since: null
+                      since: '2026-04-11T14:20:00Z'
+                      verified_at: '2026-04-11T15:28:00Z'
+                      source_url: https://www.banxico.org.mx/monspei/
+                  x-translations:
+                    en:
+                      description: |-
+                        SPEI connection health of the transfer's banks. Additive and
+                        only when Banxico did not find the payment (`not_found`) and
+                        there is a finding — at the time of the transfer, now, or
+                        both —: with no finding the attribute does not appear, it is
+                        never empty or `null`, and its absence does not claim the
+                        banks are connected. One entry per role
+                        (`sender`/`receiver`) with a finding; the main state is the
+                        one at the time of the transfer and `current` says how the
+                        bank stands now. The same warning is included as text in
+                        `normalization_warnings`. It does not change the CEP
+                        verdict. In the validation list only the text travels; the
+                        structured attribute goes in the detail and in webhooks.
                 is_masked:
                   type: boolean
                   description: '`true` cuando la cuenta beneficiaria llegó enmascarada en el comprobante. Se omite en cualquier otro caso.'
@@ -28655,10 +28875,10 @@ components:
                   minItems: 1
                   items:
                     type: string
-                  description: Advertencias de normalización presentes, sin duplicados; permiten explicar un `not_found` inesperado. Sólo aparece cuando hay alguna. Cuando un aviso menciona una cuenta, sólo muestra sus últimos 4 dígitos.
+                  description: 'Advertencias de normalización presentes, sin duplicados; permiten explicar un `not_found` inesperado. Sólo aparece cuando hay alguna. Cuando un aviso menciona una cuenta, sólo muestra sus últimos 4 dígitos. Aquí el aviso de salud de conexión del banco viaja sólo como texto: el atributo estructurado `bank_health` va en el detalle y en los webhooks, no en la lista.'
                   x-translations:
                     en:
-                      description: Normalization warnings present, without duplicates; they can explain an unexpected `not_found`. It only appears when there are any. When a warning mentions an account, it shows only its last 4 digits.
+                      description: 'Normalization warnings present, without duplicates; they can explain an unexpected `not_found`. It only appears when there are any. When a warning mentions an account, it shows only its last 4 digits. Here the bank connection health warning travels only as text: the structured `bank_health` attribute goes in the detail and in webhooks, not in the list.'
     ValidationStats:
       type: object
       description: |
@@ -36061,10 +36281,34 @@ components:
           minItems: 1
           items:
             type: string
-          description: Avisos generados durante el procesamiento, sin duplicados. Sólo aparece cuando hay al menos uno. Una cuenta mencionada se muestra sólo con sus últimos 4 dígitos.
+          description: Avisos generados durante el procesamiento, sin duplicados. Sólo aparece cuando hay al menos uno. Una cuenta mencionada se muestra sólo con sus últimos 4 dígitos. Incluye el aviso de salud de conexión del banco cuando `bank_health` trae un hallazgo.
           x-translations:
             en:
-              description: Warnings generated during processing, without duplicates. It only appears when there is at least one. An account mentioned is shown with only its last 4 digits.
+              description: Warnings generated during processing, without duplicates. It only appears when there is at least one. An account mentioned is shown with only its last 4 digits. It includes the bank connection health warning when `bank_health` carries a finding.
+        bank_health:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/BankHealthFinding'
+          description: 'Salud de conexión SPEI de los bancos de la transferencia, la misma del detalle (`GET /v1/validations/{id}`). Sólo viaja cuando Banxico no encontró el pago (`not_found`) y hay hallazgo —a la hora de la operación, ahora, o en ambos—; sin hallazgo no se envía, y su ausencia no afirma que los bancos estén conectados. No cambia el veredicto del CEP: sirve para explicar el `not_found` y decidir si vale la pena esperar y reintentar.'
+          example:
+            - role: receiver
+              bank_code: '40012'
+              bank_name: BBVA MEXICO
+              state: disconnected
+              operation:
+                state: disconnected
+                since: '2026-04-11T14:20:00Z'
+                until: '2026-04-11T15:05:00Z'
+              current:
+                state: connected
+                since: null
+              since: '2026-04-11T14:20:00Z'
+              verified_at: '2026-04-11T15:28:00Z'
+              source_url: https://www.banxico.org.mx/monspei/
+          x-translations:
+            en:
+              description: 'SPEI connection health of the transfer''s banks, the same as in the detail (`GET /v1/validations/{id}`). It only travels when Banxico did not find the payment (`not_found`) and there is a finding — at the time of the transfer, now, or both —; with no finding it is not sent, and its absence does not claim the banks are connected. It does not change the CEP verdict: it explains the `not_found` and helps decide whether waiting and retrying is worthwhile.'
         client_ref:
           type: string
           minLength: 1

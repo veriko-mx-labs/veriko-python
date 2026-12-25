@@ -902,3 +902,16 @@ def test_send_the_validation_that_is_corrected(client: Veriko, server: Recording
     )
 
     assert server.requests[0].json()["source_validation_id"] == VALIDATION_ID
+
+
+def test_a_not_found_carries_the_health_of_the_banks(
+    client: Veriko, server: RecordingServer
+) -> None:
+    server.enqueue_recording("validate-not-found")
+
+    validation = client.validations.get("3fa85f64-5717-4562-b3fc-2c963f66afa6")
+
+    assert validation.bank_health is not None
+    finding = validation.bank_health[0]
+    assert (finding.role, finding.state) == ("receiver", "disconnected")
+    assert finding.current["state"] == "connected"

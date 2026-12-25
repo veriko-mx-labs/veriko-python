@@ -28,7 +28,27 @@
           "exhausted_at": null,
           "cancelled_at": null,
           "terminal_state": null
-        }
+        },
+        "bank_health": [
+          {
+            "role": "receiver",
+            "bank_code": "40012",
+            "bank_name": "BBVA MEXICO",
+            "state": "disconnected",
+            "operation": {
+              "state": "disconnected",
+              "since": "2026-04-11T14:20:00Z",
+              "until": "2026-04-11T15:05:00Z"
+            },
+            "current": {
+              "state": "connected",
+              "since": null
+            },
+            "since": "2026-04-11T14:20:00Z",
+            "verified_at": "2026-04-11T15:28:00Z",
+            "source_url": "https://www.banxico.org.mx/monspei/"
+          }
+        ]
       },
       "links": {
         "self": "/v1/validations/a1b2c3d4-e5f6-7890-abcd-ef1234567890"

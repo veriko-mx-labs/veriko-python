@@ -20,6 +20,7 @@ from veriko.models import (
     AccountConflict,
     ApiRequest,
     Bank,
+    BankHealthFinding,
     Beneficiary,
     BeneficiaryImportJob,
     BeneficiaryImportRow,
@@ -113,6 +114,7 @@ NESTED: list[tuple[type[Any], Any, set[str]]] = [
     (CorrectionLink, lambda: _validation_attribute("corrected_to"), set()),
     (MaskedAccount, lambda: _validation_attribute("masked_account"), set()),
     (FieldError, lambda: _validation_array_item("field_errors"), set()),
+    (BankHealthFinding, lambda: _validation_array_item("bank_health"), set()),
     (
         RecheckResult,
         lambda: schema_properties(load_spec()["components"]["schemas"]["ValidationRecheckMeta"]),

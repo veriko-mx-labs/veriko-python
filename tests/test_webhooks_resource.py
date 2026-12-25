@@ -457,7 +457,7 @@ def test_the_endpoint_list_keeps_its_pagination(client: Veriko, server: Recordin
 
     endpoints = client.webhooks.list(q="miapp")
 
-    assert server.requests[0].path == "/v1/webhooks?q=miapp"
+    assert server.requests[0].path == "/v1/webhooks?per_page=100&q=miapp"
     assert endpoints.meta["pagination"]["total"] == 2
 
 

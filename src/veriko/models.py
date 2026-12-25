@@ -226,6 +226,42 @@ class FieldError(ResponseCarrier):
 
 
 @dataclass(frozen=True)
+class BankHealthFinding(ResponseCarrier):
+    """The SPEI connection finding of one bank of a transfer that Banxico did not find.
+
+    `role` is `sender` or `receiver`. `state` is the one at the time of the transfer
+    (`operation`) or, without it, the current one (`current`): `disconnected`, `coas`,
+    `intermittent` or `recent_outage`. It is a notice and does not change the verdict.
+    """
+
+    role: str
+    bank_code: str
+    bank_name: str
+    state: str
+    operation: dict[str, Any] = field(default_factory=dict)
+    current: dict[str, Any] = field(default_factory=dict)
+    since: str | None = None
+    verified_at: str | None = None
+    source_url: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> BankHealthFinding:
+        operation = data.get("operation")
+        current = data.get("current")
+        return cls(
+            role=str(data.get("role") or ""),
+            bank_code=str(data.get("bank_code") or ""),
+            bank_name=str(data.get("bank_name") or ""),
+            state=str(data.get("state") or ""),
+            operation=dict(operation) if isinstance(operation, dict) else {},
+            current=dict(current) if isinstance(current, dict) else {},
+            since=data.get("since"),
+            verified_at=data.get("verified_at"),
+            source_url=data.get("source_url"),
+        )
+
+
+@dataclass(frozen=True)
 class AccountConflict(ResponseCarrier):
     """The clash between the account sent and the one the receipt image shows.
 
@@ -340,7 +376,9 @@ class Validation(ResponseCarrier):
     `corrected_from` is the validation this one corrects, when it was created with
     `source_validation_id`, and `corrected_to` the latest correction of this one.
     `masked_account` carries the visible digits of a hidden account, and
-    `field_errors` the typed errors by field of a terminal failure.
+    `field_errors` the typed errors by field of a terminal failure. `bank_health`
+    lists the SPEI connection findings of the banks of a `not_found`; `None` means
+    there is no finding, not that the banks are connected.
 
     `truncated_fields` lists the fields the receipt shows cut off with an ellipsis.
     Two values of `error_code` do not come from the Banxico diagnosis:
@@ -373,6 +411,7 @@ class Validation(ResponseCarrier):
     corrected_to: CorrectionLink | None = None
     masked_account: MaskedAccount | None = None
     field_errors: list[FieldError] | None = None
+    bank_health: list[BankHealthFinding] | None = None
     image_available: bool | None = None
     account_cross_checked: bool | None = None
     image_retained: bool | None = None
@@ -474,6 +513,7 @@ class Validation(ResponseCarrier):
         corrected_to = attributes.get("corrected_to")
         masked_account = attributes.get("masked_account")
         field_errors = attributes.get("field_errors")
+        bank_health = attributes.get("bank_health")
         cross_checked = attributes.get("account_cross_checked")
         return cls(
             id=str(data.get("id") or ""),
@@ -527,6 +567,15 @@ class Validation(ResponseCarrier):
             field_errors=(
                 [FieldError.from_dict(item) for item in field_errors if isinstance(item, dict)]
                 if isinstance(field_errors, list)
+                else None
+            ),
+            bank_health=(
+                [
+                    BankHealthFinding.from_dict(item)
+                    for item in bank_health
+                    if isinstance(item, dict)
+                ]
+                if isinstance(bank_health, list)
                 else None
             ),
             image_available=attributes.get("image_available"),
@@ -884,7 +933,7 @@ class RetryAttempt(ResponseCarrier):
 
 @dataclass(frozen=True)
 class ApiRequest(ResponseCarrier):
-    """A request made with an API key, as the activity log keeps it.
+    """A request your integration made, as the activity log keeps it.
 
     `endpoint` is the path without the query string, and `is_playground` marks the
     requests to the test bank.
@@ -1467,6 +1516,7 @@ __all__ = [
     "WEBHOOK_TEST_EVENT",
     "ApiRequest",
     "Bank",
+    "BankHealthFinding",
     "BankList",
     "BanxicoConfirmed",
     "Beneficiary",
