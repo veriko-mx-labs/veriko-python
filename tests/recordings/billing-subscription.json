@@ -28,7 +28,12 @@
         "cancel_at": null,
         "canceled_at": null,
         "trial_start": null,
-        "trial_end": null
+        "trial_end": null,
+        "contracted_quantity": 1,
+        "contracted_stripe_price_id": "price_1OaBcDeFgHiJk2",
+        "contracted_unit_amount": 9500,
+        "beneficiaries_max": -1,
+        "bulk_validations_max": 500
       }
     },
     "meta": {
@@ -47,7 +52,9 @@
         "used": 420,
         "limit": 500,
         "remaining": 80,
-        "resets_at": "2026-05-01T00:00:00Z"
+        "resets_at": "2026-05-01T00:00:00Z",
+        "quota_kind": "cycle",
+        "renews": true
       }
     }
   }

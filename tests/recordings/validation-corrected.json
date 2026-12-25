@@ -1,0 +1,81 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json; charset=utf-8"
+  },
+  "json": {
+    "data": {
+      "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+      "type": "validation",
+      "attributes": {
+        "validation_type": "direct",
+        "is_playground": false,
+        "status": "valid",
+        "banxico_status": "valid",
+        "image_available": false,
+        "origin": {
+          "channel": "api",
+          "client": null,
+          "client_version": null,
+          "label": "API"
+        },
+        "user_name": "Nombre de ejemplo",
+        "beneficiary_saved": false,
+        "processing_time_ms": 1320,
+        "created_at": "2025-03-15T14:22:10Z",
+        "completed_at": "2025-03-15T14:22:11Z",
+        "request_data": {
+          "send_date": "2025-03-15",
+          "amount": 15000.5,
+          "tracking_key": "MXBA20250315001234",
+          "beneficiary_account": "012180000000000002"
+        },
+        "retry_state": {
+          "enabled": false,
+          "max_retries": null,
+          "interval_seconds": null,
+          "outcomes": null,
+          "attempts_completed": 0,
+          "next_attempt_at": null,
+          "resolved_at": null,
+          "exhausted_at": null,
+          "cancelled_at": null,
+          "terminal_state": null
+        },
+        "corrected_from": {
+          "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "created_at": "2026-10-01T15:04:05Z"
+        },
+        "corrected_to": {
+          "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "created_at": "2026-10-01T15:04:05Z"
+        },
+        "masked_account": {
+          "visible_first": "0121",
+          "visible_last": "3413",
+          "total_length_hint": 18
+        },
+        "field_errors": [
+          {
+            "field": "beneficiary_account",
+            "code": "account_unresolvable"
+          }
+        ]
+      },
+      "links": {
+        "self": "/v1/validations/f47ac10b-58cc-4372-a567-0e02b2c3d479",
+        "cep_xml": "/v1/validations/f47ac10b-58cc-4372-a567-0e02b2c3d479/cep?format=xml",
+        "cep_pdf": "/v1/validations/f47ac10b-58cc-4372-a567-0e02b2c3d479/cep?format=pdf"
+      }
+    },
+    "meta": {
+      "version": "1.422.0",
+      "api_version": "v1",
+      "request_id": "b3c4d5e6f7a88a7f6e5d4c3b",
+      "datetime": {
+        "timezone": "UTC",
+        "format": "ISO 8601"
+      }
+    }
+  }
+}

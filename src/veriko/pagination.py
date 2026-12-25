@@ -35,6 +35,9 @@ class PageSize:
 VALIDATIONS_PAGE = PageSize(default=10, maximum=50)
 DELIVERIES_PAGE = PageSize(default=50, maximum=100)
 IMPORT_PREVIEW_PAGE = PageSize(default=25, maximum=100)
+API_REQUESTS_PAGE = PageSize(default=25, maximum=100)
+BENEFICIARIES_PAGE = PageSize(default=50, maximum=100)
+WEBHOOKS_PAGE = PageSize(default=50, maximum=100)
 
 
 @dataclass(frozen=True)
@@ -127,10 +130,13 @@ def iterate_pages(
 
 
 __all__ = [
+    "API_REQUESTS_PAGE",
+    "BENEFICIARIES_PAGE",
     "DEFAULT_PER_PAGE",
     "DELIVERIES_PAGE",
     "IMPORT_PREVIEW_PAGE",
     "VALIDATIONS_PAGE",
+    "WEBHOOKS_PAGE",
     "Page",
     "PageSize",
     "iterate_pages",

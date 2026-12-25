@@ -18,12 +18,17 @@ def operation(operation_id: str) -> dict[str, Any]:
     raise AssertionError(f"the spec does not declare {operation_id}")
 
 
-def parameter_schema(operation_id: str, name: str) -> dict[str, Any]:
-    for parameter in operation(operation_id).get("parameters", []):
-        if parameter.get("name") == name:
-            schema: dict[str, Any] = parameter["schema"]
-            return schema
+def parameter(operation_id: str, name: str) -> dict[str, Any]:
+    for candidate in operation(operation_id).get("parameters", []):
+        if candidate.get("name") == name:
+            declared: dict[str, Any] = candidate
+            return declared
     raise AssertionError(f"{operation_id} does not declare the parameter {name}")
+
+
+def parameter_schema(operation_id: str, name: str) -> dict[str, Any]:
+    schema: dict[str, Any] = parameter(operation_id, name)["schema"]
+    return schema
 
 
 def test_validation_statuses_and_their_terminals_follow_the_spec() -> None:
@@ -55,7 +60,15 @@ def test_export_formats_are_the_spec_enums() -> None:
         "exportApiUsage",
     )
     for operation_id in operation_ids:
-        assert set(EXPORT_FORMATS) == set(parameter_schema(operation_id, "format")["enum"])
+        schema = parameter_schema(operation_id, "format")
+        assert schema["default"] in EXPORT_FORMATS, operation_id
+        if "enum" in schema:
+            assert set(EXPORT_FORMATS) == set(schema["enum"]), operation_id
+        else:
+            # Without an enum, the spec names each accepted format in the description.
+            description = parameter(operation_id, "format")["description"]
+            named = set(re.findall(r"`([a-z]+)`", description))
+            assert set(EXPORT_FORMATS) == named, operation_id
 
 
 def test_the_default_page_size_is_the_spec_one() -> None:
@@ -73,6 +86,10 @@ KNOWN_429_CODES = {
     "recheck_rate_limited",
     "export_limit_reached",
 }
+
+
+# Backticked names in a `429` description that are fields of `meta`, not error codes.
+META_FIELDS_IN_429 = {"plan_slug"}
 
 
 def _codes_in(node: Any, found: set[str]) -> None:
@@ -96,7 +113,7 @@ def declared_429_codes() -> set[str]:
         resolved = _resolve(response, "responses")
         _codes_in(resolved, found)
         found.update(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", resolved.get("description", "")))
-    return found
+    return found - META_FIELDS_IN_429
 
 
 def test_every_429_code_of_the_spec_has_a_decision_in_the_sdk() -> None:

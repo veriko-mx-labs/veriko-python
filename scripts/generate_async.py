@@ -39,6 +39,7 @@ from ._base import ApiDict, ApiList
 from .models import *  # noqa: F403
 from .models import (
     AccountValidation,
+    ApiRequest,
     Bank,
     BankList,
     Beneficiary,

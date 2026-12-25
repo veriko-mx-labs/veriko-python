@@ -9,13 +9,18 @@
       "attributes": {
         "rate_limits": {
           "api": {
-            "ip_per_minute": 60
+            "ip_per_minute": 60,
+            "key_per_minute": 240
           },
           "login": {
             "ip_per_minute": 10,
             "ip_per_hour": 120,
             "email_per_minute": 5,
             "email_per_hour": 60
+          },
+          "webhooks": {
+            "host_per_minute": 60,
+            "host_global_per_minute": 600
           }
         },
         "notes": [

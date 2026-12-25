@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
-from conftest import RecordingServer
+from conftest import RecordedResponse, RecordingServer
 from veriko import ConfigurationError, UsageSummary, Veriko
 
 
@@ -20,6 +22,8 @@ def test_the_quota_of_the_current_plan(client: Veriko, server: RecordingServer) 
     assert summary.remaining == 580
     assert summary.used_percent == 42
     assert summary.tone == "ok"
+    assert summary.percentage == 42
+    assert summary.threshold == "ok"
 
 
 def test_the_trial_quota_is_not_replenished() -> None:
@@ -45,7 +49,11 @@ def test_the_trial_quota_is_not_replenished() -> None:
 
 
 def test_without_quota_kind_the_fields_stay_none(client: Veriko, server: RecordingServer) -> None:
-    server.enqueue_recording("usage-summary")
+    response = RecordedResponse.from_recording("usage-summary")
+    body = json.loads(response.body)
+    del body["data"]["attributes"]["quota_kind"], body["data"]["attributes"]["renews"]
+    response.body = json.dumps(body).encode("utf-8")
+    server.enqueue(response)
 
     summary = client.usage.summary()
 
@@ -71,7 +79,7 @@ def test_the_breakdown_by_operation(client: Veriko, server: RecordingServer) -> 
 
     assert "period=2026-04" in server.requests[0].path
     assert breakdown["period"] == "2026-04"
-    assert [op["operation"] for op in breakdown["operations"]] == ["validation", "validation_ocr"]
+    assert [op["operation"] for op in breakdown["operations"]] == ["validation", "sms_2fa"]
 
 
 def test_the_rate_limits(client: Veriko, server: RecordingServer) -> None:
@@ -103,6 +111,60 @@ def test_the_api_usage_metrics(client: Veriko, server: RecordingServer) -> None:
     assert server.requests[0].path == "/v1/api/usage"
     assert metrics["requests_today"] == 42
     assert metrics["quota"]["remaining"] == 580
+
+
+def test_the_api_usage_reads_the_attributes_of_the_resource(
+    client: Veriko, server: RecordingServer
+) -> None:
+    server.enqueue_recording("api-usage")
+
+    metrics = client.usage.api_usage()
+
+    assert metrics.type == "api_usage"
+    assert metrics.banxico_status == "operational"
+    assert metrics.quota.percentage == 42
+    assert metrics.quota.threshold == "ok"
+    assert metrics.quota.quota_kind == "cycle"
+    assert metrics.quota.renews is True
+    assert metrics.usage_history[0] == {"period": "2026-12", "used": 420}
+
+
+def test_the_requests_made_with_an_api_key(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue_recording("api-requests", times=2)
+
+    page = client.usage.api_requests(per_page=25)
+
+    assert server.requests[0].path == "/v1/api/requests?per_page=25"
+    assert (page.page, page.per_page, page.total, page.total_pages) == (1, 25, 125, 5)
+    assert [item.endpoint for item in page] == ["/v1/validate", "/v1/validations"]
+    assert page[0].method == "POST"
+    assert page[0].response_status == 200
+    assert page[0].processing_time_ms == 1250
+    assert page[1].is_playground is True
+    assert page[0].created_at == "2026-12-01T11:30:00Z"
+    assert page.response_info is not None
+
+    assert page.next_page() is not None
+    assert server.requests[1].path == "/v1/api/requests?page=2&per_page=25"
+
+
+def test_walk_the_api_requests(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue_recording("api-requests")
+
+    items = list(client.usage.iter_api_requests(max_pages=1))
+
+    assert len(items) == 2
+    assert server.requests[0].path == "/v1/api/requests?page=1&per_page=100"
+
+
+def test_without_api_requests(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue_recording("api-requests-empty")
+
+    page = client.usage.api_requests()
+
+    assert list(page) == []
+    assert page.total == 0
+    assert page.next_page() is None
 
 
 def test_export_the_activity_log(client: Veriko, server: RecordingServer) -> None:

@@ -450,3 +450,21 @@ def test_a_catalog_without_changes_is_raised_as_304(
         client.catalog.banks(if_none_match='"a1b2c3d4e5f6"')
 
     assert raised.value.status == 304
+
+
+def test_the_endpoint_list_keeps_its_pagination(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue_recording("webhooks-list")
+
+    endpoints = client.webhooks.list(q="miapp")
+
+    assert server.requests[0].path == "/v1/webhooks?q=miapp"
+    assert endpoints.meta["pagination"]["total"] == 2
+
+
+def test_walk_every_endpoint(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue_recording("webhooks-list")
+
+    endpoints = list(client.webhooks.iter())
+
+    assert len(endpoints) == 2
+    assert server.requests[0].path == "/v1/webhooks?page=1&per_page=100"

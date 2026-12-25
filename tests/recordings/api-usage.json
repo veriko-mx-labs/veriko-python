@@ -5,20 +5,56 @@
   },
   "json": {
     "data": {
-      "requests_today": 42,
-      "requests_month": 580,
-      "quota": {
-        "plan_slug": "basic",
-        "limit": 1000,
-        "used": 420,
-        "remaining": 580,
-        "resets_at": "2025-04-01T00:00:00Z"
+      "type": "api_usage",
+      "attributes": {
+        "requests_today": 42,
+        "requests_month": 580,
+        "quota": {
+          "plan_slug": "basic",
+          "plan_name": "Basic",
+          "limit": 1000,
+          "used": 420,
+          "remaining": 580,
+          "resets_at": "2027-01-01T00:00:00Z",
+          "percentage": 42,
+          "threshold": "ok",
+          "quota_kind": "cycle",
+          "renews": true,
+          "billing_model": "tiered",
+          "overage_enabled": false,
+          "included_validations": null
+        },
+        "recent_requests": [
+          {
+            "method": "POST",
+            "endpoint": "/v1/validate",
+            "response_status": 200,
+            "processing_time_ms": 1250,
+            "is_playground": false,
+            "created_at": "2026-12-01T11:30:00Z"
+          }
+        ],
+        "banxico_status": "operational",
+        "usage_history": [
+          {
+            "period": "2026-12",
+            "used": 420
+          },
+          {
+            "period": "2026-11",
+            "used": 380
+          }
+        ]
       }
     },
     "meta": {
-      "version": "1.59.1",
+      "version": "1.418.0",
       "api_version": "v1",
-      "request_id": "f019a020b021"
+      "request_id": "f7a8b9c0d1e22e1d0c9b8a7f",
+      "datetime": {
+        "timezone": "UTC",
+        "format": "ISO 8601"
+      }
     }
   }
 }

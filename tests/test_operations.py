@@ -1,4 +1,4 @@
-"""The 75 M2M operations the SDK covers, against the public spec.
+"""The 76 M2M operations the SDK covers, against the public spec.
 
 Each case calls a method with all its optional arguments and checks that what
 reached the server exists in the spec: the method and path, the query
@@ -93,6 +93,7 @@ CASES = [
             recipient_is_bank=1,
             retry_policy=POLICY,
             client_ref="orden-4812",
+            source_validation_id=ID,
             idempotency_key="pedido-1",
         ),
         whole_body=True,
@@ -112,6 +113,7 @@ CASES = [
             recipient_is_bank=1,
             retry_policy=POLICY,
             client_ref="orden-4812",
+            source_validation_id=ID,
             idempotency_key="pedido-1",
         ),
         whole_body=True,
@@ -131,6 +133,7 @@ CASES = [
             recipient_is_bank=1,
             retry_policy=POLICY,
             client_ref="orden-4812",
+            source_validation_id=ID,
             idempotency_key="pedido-1",
         ),
         all_parameters=True,
@@ -263,7 +266,12 @@ CASES = [
         ),
         whole_body=True,
     ),
-    Case("listWebhooks", "webhooks-list", lambda c: c.webhooks.list()),
+    Case(
+        "listWebhooks",
+        "webhooks-list",
+        lambda c: c.webhooks.list(page=2, per_page=10, q="ejemplo.mx"),
+        all_parameters=True,
+    ),
     Case(
         "updateWebhook",
         "webhook-updated",
@@ -365,7 +373,14 @@ CASES = [
     Case(
         "listBeneficiaries",
         "beneficiaries-list",
-        lambda c: c.beneficiaries.list(with_archived="0"),
+        lambda c: c.beneficiaries.list(
+            with_archived="0",
+            page=2,
+            per_page=10,
+            q="Proveedor",
+            date="2026-04-01",
+            banks=["40012", "40002"],
+        ),
         all_parameters=True,
     ),
     Case(
@@ -473,6 +488,12 @@ CASES = [
         all_parameters=True,
     ),
     Case("getApiUsage", "api-usage", lambda c: c.usage.api_usage()),
+    Case(
+        "listApiRequests",
+        "api-requests",
+        lambda c: c.usage.api_requests(page=2, per_page=10),
+        all_parameters=True,
+    ),
     Case(
         "exportApiUsage",
         "api-usage-export-csv",
@@ -595,7 +616,8 @@ CASES = [
     Case(
         "billingGetSubscription",
         "billing-subscription",
-        lambda c: c.billing.get_subscription(),
+        lambda c: c.billing.get_subscription(session_id="cs_test_a1B2c3D4e5F6g7H8i9J0kL"),
+        all_parameters=True,
     ),
 ]
 
@@ -653,6 +675,7 @@ IMPLEMENTED_OPERATIONS = {
     "getUsageLimits",
     "getUsageHeatmap",
     "getApiUsage",
+    "listApiRequests",
     "exportApiUsage",
     "myProfile",
     "getMyRetryPolicy",
@@ -748,10 +771,10 @@ def test_what_the_sdk_sends_exists_in_the_spec(
             assert fields == sorted(set(properties) - case.without_fields)
 
 
-def test_covers_exactly_the_75_operations_of_the_contract_without_partial_families() -> None:
+def test_covers_exactly_the_76_operations_of_the_contract_without_partial_families() -> None:
     covered = {case.operation for case in CASES}
 
-    assert len(IMPLEMENTED_OPERATIONS) == 75
+    assert len(IMPLEMENTED_OPERATIONS) == 76
     assert covered == IMPLEMENTED_OPERATIONS
     assert coverage_errors(m2m_operation_ids(), IMPLEMENTED_OPERATIONS, KNOWN_GAPS) == []
 

@@ -10,7 +10,9 @@
         "id": "9f8e7d6c-5b4a-3210-fedc-ba9876543210",
         "attributes": {
           "url": "https://miapp.example.com/hooks/pagos",
-          "events": ["validation.completed"],
+          "events": [
+            "validation.completed"
+          ],
           "description": "Cash payments",
           "status": "active",
           "consecutive_failures": 0,
@@ -26,7 +28,9 @@
         "id": "1a2b3c4d-5e6f-4789-8abc-def012345678",
         "attributes": {
           "url": "https://miapp.example.com/hooks/lotes",
-          "events": ["validation.completed"],
+          "events": [
+            "validation.completed"
+          ],
           "description": null,
           "status": "auto_disabled",
           "consecutive_failures": 3,
@@ -45,6 +49,12 @@
       "datetime": {
         "timezone": "UTC",
         "format": "ISO 8601"
+      },
+      "pagination": {
+        "page": 1,
+        "per_page": 50,
+        "total": 2,
+        "total_pages": 1
       }
     }
   }

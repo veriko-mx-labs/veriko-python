@@ -25,6 +25,20 @@
             "reversed": false,
             "checked_at": "2026-10-01T18:42:07Z"
           }
+        },
+        "origin": null,
+        "image_available": true,
+        "retry_state": {
+          "enabled": false,
+          "max_retries": null,
+          "interval_seconds": null,
+          "outcomes": null,
+          "attempts_completed": 0,
+          "next_attempt_at": null,
+          "resolved_at": null,
+          "exhausted_at": null,
+          "cancelled_at": null,
+          "terminal_state": null
         }
       },
       "links": {

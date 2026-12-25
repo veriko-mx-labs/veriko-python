@@ -15,8 +15,7 @@
         "prev_status": "not_found",
         "new_status": "not_found",
         "processing_time_ms": 1100,
-        "error_code": null,
-        "proxy_pool_member": "proxy-01"
+        "error_code": null
       },
       {
         "attempt_number": 2,
@@ -28,8 +27,7 @@
         "prev_status": "not_found",
         "new_status": "valid",
         "processing_time_ms": 1250,
-        "error_code": null,
-        "proxy_pool_member": "proxy-03"
+        "error_code": null
       }
     ],
     "meta": {

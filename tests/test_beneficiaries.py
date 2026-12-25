@@ -312,3 +312,24 @@ def test_wait_until_the_import_is_ready(client: Veriko, server: RecordingServer)
     # The status endpoint exposes no ETag: `If-None-Match` is not sent.
     assert server.requests[0].header("if-none-match") is None
     assert server.requests[1].header("if-none-match") is None
+
+
+def test_the_list_keeps_its_pagination_and_the_filters(
+    client: Veriko, server: RecordingServer
+) -> None:
+    server.enqueue_recording("beneficiaries-list")
+
+    accounts = client.beneficiaries.list(q="Proveedor", banks=["40012", "40002"])
+
+    assert server.requests[0].path == "/v1/beneficiaries?q=Proveedor&banks=40012%2C40002"
+    assert isinstance(accounts, list)
+    assert accounts.meta["pagination"]["total"] == 2
+
+
+def test_walk_every_beneficiary(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue_recording("beneficiaries-list")
+
+    accounts = list(client.beneficiaries.iter(with_archived="0"))
+
+    assert [account.id for account in accounts] == ["42", "43"]
+    assert server.requests[0].path == "/v1/beneficiaries?page=1&per_page=100&with_archived=0"

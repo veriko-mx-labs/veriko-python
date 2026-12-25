@@ -214,6 +214,7 @@ class Veriko:
         retry_policy: RetryPolicy | Mapping[str, Any] | None = None,
         client_ref: str | None = None,
         idempotency_key: str | None = None,
+        source_validation_id: str | None = None,
         **legacy: Any,
     ) -> Validation:
         """Shortcut for `client.validations.validate()`.
@@ -225,6 +226,8 @@ class Veriko:
         the **sending** date, as `YYYY-MM-DD`, goes in `send_date` and is optional:
         without it the API tries candidate dates. `client_ref` is your own
         reference, which comes back in the validation and in the webhooks.
+        `source_validation_id` corrects an earlier validation that did not confirm
+        the transfer.
 
         Field names from earlier versions keep working for existing integrations and
         emit a `DeprecationWarning`; they are not part of the typed API.
@@ -251,6 +254,7 @@ class Veriko:
             retry_policy=retry_policy,
             client_ref=client_ref,
             idempotency_key=idempotency_key,
+            source_validation_id=source_validation_id,
             **fields,
         )
 

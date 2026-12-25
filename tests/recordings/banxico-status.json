@@ -14,7 +14,17 @@
         "status_label": "Operativo",
         "message": "The verification service is operating normally.",
         "last_verified_at": "2026-04-11T15:30:00Z",
-        "estimated_recovery_at": null
+        "estimated_recovery_at": null,
+        "bank_connections": {
+          "status": "ok",
+          "verified_at": "2026-04-11T15:58:00Z",
+          "source": {
+            "name": "Banco de México",
+            "url": "https://www.banxico.org.mx/monspei/"
+          },
+          "findings": []
+        },
+        "check_interval_seconds": 300
       }
     },
     "meta": {

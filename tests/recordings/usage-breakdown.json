@@ -15,7 +15,7 @@
             "limit": 0
           },
           {
-            "operation": "validation_ocr",
+            "operation": "sms_2fa",
             "used": 40,
             "limit": 0
           }

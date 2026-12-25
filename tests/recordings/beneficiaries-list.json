@@ -35,7 +35,13 @@
     "meta": {
       "version": "1.59.1",
       "api_version": "v1",
-      "request_id": "c002d003e004"
+      "request_id": "c002d003e004",
+      "pagination": {
+        "page": 1,
+        "per_page": 50,
+        "total": 2,
+        "total_pages": 1
+      }
     }
   }
 }

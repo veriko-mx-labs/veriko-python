@@ -50,7 +50,8 @@
             "bank_name": "BBVA México",
             "count": 24,
             "valid": 22,
-            "verified_volume": 145000
+            "verified_volume": 145000,
+            "bank_code": "40012"
           }
         ],
         "top_banks_receiver": [

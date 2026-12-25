@@ -22,7 +22,8 @@
       "datetime": {
         "timezone": "UTC",
         "format": "ISO 8601"
-      }
+      },
+      "retry_after": 60
     }
   }
 }

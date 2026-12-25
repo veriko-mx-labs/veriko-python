@@ -26,7 +26,10 @@
           "exhausted_at": null,
           "cancelled_at": null,
           "terminal_state": null
-        }
+        },
+        "origin": null,
+        "processing_time_ms": 1320,
+        "image_available": true
       },
       "links": {
         "self": "/v1/validations/f47ac10b-58cc-4372-a567-0e02b2c3d479"
@@ -35,7 +38,7 @@
     "meta": {
       "version": "1.59.1",
       "api_version": "v1",
-      "request_id": "e6f7a8b9c0d1",
+      "request_id": "e6f7a8b9c0d1e6f7a8b9c0d1",
       "datetime": {
         "timezone": "UTC",
         "format": "ISO 8601"

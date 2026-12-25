@@ -80,7 +80,8 @@
           "unread_count": 2,
           "push_enabled": false,
           "telegram_linked": false
-        }
+        },
+        "legal_accepted": true
       }
     },
     "meta": {

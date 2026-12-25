@@ -18,13 +18,17 @@ from veriko import responses
 from veriko._base import ApiObject
 from veriko.models import (
     AccountConflict,
+    ApiRequest,
     Bank,
     Beneficiary,
     BeneficiaryImportJob,
     BeneficiaryImportRow,
     BeneficiaryLookup,
     CandidateMatch,
+    CorrectionLink,
     DuplicateOf,
+    FieldError,
+    MaskedAccount,
     PurgePreparation,
     PurgeResult,
     RecheckResult,
@@ -48,6 +52,7 @@ MODELS: list[tuple[type[Any], str, str, set[str]]] = [
     (RetryState, "RetryStateFull", "plano", OWN),
     (ValidationSummary, "PublicValidationListItem", "attributes", OWN | {"id"}),
     (RetryAttempt, "RetryAttempt", "plano", OWN),
+    (ApiRequest, "ApiRequest", "plano", OWN),
     (WebhookEndpoint, "WebhookEndpoint", "attributes", OWN | {"id"}),
     (WebhookDelivery, "WebhookDelivery", "attributes", OWN | {"id"}),
     (WebhookTestResult, "SendWebhookTestAttributes", "plano", OWN),
@@ -104,6 +109,10 @@ NESTED: list[tuple[type[Any], Any, set[str]]] = [
     (AccountConflict, lambda: _validation_attribute("account_conflict"), set()),
     (CandidateMatch, lambda: _validation_attribute("candidate_match"), set()),
     (TruncatedField, lambda: _validation_array_item("truncated_fields"), set()),
+    (CorrectionLink, lambda: _validation_attribute("corrected_from"), set()),
+    (CorrectionLink, lambda: _validation_attribute("corrected_to"), set()),
+    (MaskedAccount, lambda: _validation_attribute("masked_account"), set()),
+    (FieldError, lambda: _validation_array_item("field_errors"), set()),
     (
         RecheckResult,
         lambda: schema_properties(load_spec()["components"]["schemas"]["ValidationRecheckMeta"]),
@@ -152,7 +161,7 @@ RESPONSE_MODELS: list[tuple[type[ApiObject], str, str, str, str]] = [
     (responses.UsageBreakdown, "GET", "/usage/breakdown", "200", "attributes"),
     (responses.UsageLimits, "GET", "/usage/limits", "200", "attributes"),
     (responses.UsageHeatmap, "GET", "/usage/heatmap", "200", "attributes"),
-    (responses.ApiUsage, "GET", "/api/usage", "200", "data"),
+    (responses.ApiUsage, "GET", "/api/usage", "200", "attributes"),
     (responses.UserProfile, "GET", "/users/me", "200", "attributes"),
     (responses.SavedRetryPolicy, "GET", "/users/me/retry-policy", "200", "attributes"),
     (responses.SavedRetryPolicy, "PUT", "/users/me/retry-policy", "200", "attributes"),
@@ -173,7 +182,6 @@ RESPONSE_MODELS: list[tuple[type[ApiObject], str, str, str, str]] = [
 
 # Nested models and the schema of `components.schemas` they mirror.
 NESTED_MODELS: list[tuple[type[ApiObject], str]] = [
-    (responses.PlanQuota, "PlanQuotaState"),
     (responses.PlanPrice, "PlanPriceAttributes"),
     (responses.PlanFeature, "PlanFeature"),
     (responses.FinanceTopBank, "FinanceTopBank"),
@@ -217,8 +225,16 @@ def test_nested_response_fields_exist_in_the_spec(model: type[ApiObject], schema
     assert declared == set(schema_named(schema))
 
 
+def test_the_api_usage_quota_fields_are_those_of_the_spec() -> None:
+    attributes_ = response_properties("GET", "/api/usage", "200")
+    declared = {_field_in_spec(responses.PlanQuota, name) for name in responses.PlanQuota._fields}
+
+    assert declared == set(schema_properties(attributes_["quota"]))
+
+
 def test_no_field_hides_a_dictionary_method_or_a_base_attribute() -> None:
     models = {model for model, *_ in RESPONSE_MODELS} | {model for model, _ in NESTED_MODELS}
+    models.add(responses.PlanQuota)
     for model in models:
         clashes = sorted(model._fields & (set(dir(dict)) | NOT_FIELDS))
         assert not clashes, f"{model.__name__} has fields that clash with the dictionary: {clashes}"

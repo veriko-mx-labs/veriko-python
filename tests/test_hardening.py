@@ -257,7 +257,7 @@ def test_lists_and_dicts_keep_their_type_and_carry_the_metadata(
     limits = client.usage.limits()
 
     assert isinstance(endpoints, list)
-    assert endpoints.response_info is not None  # type: ignore[attr-defined]
+    assert endpoints.response_info is not None
     assert isinstance(limits, dict)
     assert limits.response_info is not None
     assert limits.response_info.status == 200

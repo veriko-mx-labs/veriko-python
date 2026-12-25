@@ -15,7 +15,14 @@
         "used_percent": 42,
         "tone": "ok",
         "resets_at": "2025-03-01T00:00:00Z",
-        "next_reset_at": "2025-03-01T00:00:00Z"
+        "next_reset_at": "2025-03-01T00:00:00Z",
+        "percentage": 42,
+        "threshold": "ok",
+        "quota_kind": "cycle",
+        "renews": true,
+        "billing_model": "hybrid",
+        "overage_enabled": true,
+        "included_validations": 650
       }
     },
     "meta": {

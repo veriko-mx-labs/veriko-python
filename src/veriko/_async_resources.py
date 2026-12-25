@@ -18,6 +18,7 @@ from ._base import ApiList
 from .models import *  # noqa: F403
 from .models import (
     AccountValidation,
+    ApiRequest,
     BankList,
     Beneficiary,
     BeneficiaryImportJob,
@@ -109,6 +110,7 @@ class AsyncValidations(_AsyncResource):
         retry_policy: RetryPolicy | Mapping[str, Any] | None = None,
         client_ref: str | None = None,
         idempotency_key: str | None = None,
+        source_validation_id: str | None = None,
         **legacy: Any,
     ) -> Validation:
         """Validates a SPEI transfer against the Banxico CEP."""
@@ -126,6 +128,7 @@ class AsyncValidations(_AsyncResource):
             retry_policy=retry_policy,
             client_ref=client_ref,
             idempotency_key=idempotency_key,
+            source_validation_id=source_validation_id,
             **legacy,
         )
         return cast("Validation", await call)
@@ -436,12 +439,25 @@ class AsyncWebhooks(_AsyncResource):
         call = _run(self._resource.create, url=url, events=events, description=description)
         return cast("WebhookEndpoint", await call)
 
-    async def list(self) -> Sequence[WebhookEndpoint]:
-        """Lists the registered endpoints, without their secrets."""
-        call = _run(
-            self._resource.list,
-        )
-        return cast("Sequence[WebhookEndpoint]", await call)
+    async def list(
+        self, *, page: int | None = None, per_page: int | None = None, q: str | None = None
+    ) -> ApiList[WebhookEndpoint]:
+        """Lists the registered endpoints, without their secrets, one page at a time."""
+        call = _run(self._resource.list, page=page, per_page=per_page, q=q)
+        return cast("ApiList[WebhookEndpoint]", await call)
+
+    async def iter(
+        self,
+        *,
+        page: int | None = None,
+        per_page: int | None = None,
+        max_pages: int | None = None,
+        q: str | None = None,
+    ) -> AsyncIterator[WebhookEndpoint]:
+        """Walks every endpoint, with the filter of `list()`."""
+        source = self._resource.iter(page=page, per_page=per_page, max_pages=max_pages, q=q)
+        async for item in _aiter(source):
+            yield item
 
     async def update(
         self,
@@ -630,10 +646,51 @@ class AsyncBeneficiaries(_AsyncResource):
         )
         return cast("Beneficiary", await call)
 
-    async def list(self, *, with_archived: str | None = None) -> Sequence[Beneficiary]:
-        """Lists the saved beneficiary accounts."""
-        call = _run(self._resource.list, with_archived=with_archived)
-        return cast("Sequence[Beneficiary]", await call)
+    async def list(
+        self,
+        *,
+        with_archived: str | None = None,
+        page: int | None = None,
+        per_page: int | None = None,
+        q: str | None = None,
+        date: str | None = None,
+        banks: str | Sequence[str] | None = None,
+    ) -> ApiList[Beneficiary]:
+        """Lists the saved beneficiary accounts, one page at a time, newest first."""
+        call = _run(
+            self._resource.list,
+            with_archived=with_archived,
+            page=page,
+            per_page=per_page,
+            q=q,
+            date=date,
+            banks=banks,
+        )
+        return cast("ApiList[Beneficiary]", await call)
+
+    async def iter(
+        self,
+        *,
+        page: int | None = None,
+        per_page: int | None = None,
+        max_pages: int | None = None,
+        with_archived: str | None = None,
+        q: str | None = None,
+        date: str | None = None,
+        banks: str | Sequence[str] | None = None,
+    ) -> AsyncIterator[Beneficiary]:
+        """Walks every account that matches the filters of `list()`."""
+        source = self._resource.iter(
+            page=page,
+            per_page=per_page,
+            max_pages=max_pages,
+            with_archived=with_archived,
+            q=q,
+            date=date,
+            banks=banks,
+        )
+        async for item in _aiter(source):
+            yield item
 
     async def update(
         self,
@@ -818,6 +875,21 @@ class AsyncUsage(_AsyncResource):
             self._resource.api_usage,
         )
         return cast("ApiUsage", await call)
+
+    async def api_requests(
+        self, *, page: int | None = None, per_page: int | None = None
+    ) -> Page[ApiRequest]:
+        """Lists the requests made with an API key, newest first."""
+        call = _run(self._resource.api_requests, page=page, per_page=per_page)
+        return cast("Page[ApiRequest]", await call)
+
+    async def iter_api_requests(
+        self, *, page: int | None = None, per_page: int | None = None, max_pages: int | None = None
+    ) -> AsyncIterator[ApiRequest]:
+        """Walks every request of `api_requests()`."""
+        source = self._resource.iter_api_requests(page=page, per_page=per_page, max_pages=max_pages)
+        async for item in _aiter(source):
+            yield item
 
     async def export(
         self,
@@ -1142,18 +1214,14 @@ class AsyncFinance(_AsyncResource):
 class AsyncBilling(_AsyncResource):
     """Asynchronous `Billing`: same methods, as coroutines."""
 
-    async def get_subscription(self) -> BillingSubscription:
-        """Async `get_subscription`."""
-        call = _run(
-            self._resource.get_subscription,
-        )
+    async def get_subscription(self, *, session_id: str | None = None) -> BillingSubscription:
+        """`GET /billing/subscription`: the active subscription and its quota."""
+        call = _run(self._resource.get_subscription, session_id=session_id)
         return cast("BillingSubscription", await call)
 
-    async def subscription(self) -> BillingSubscription:
+    async def subscription(self, *, session_id: str | None = None) -> BillingSubscription:
         """Async `subscription`."""
-        call = _run(
-            self._resource.subscription,
-        )
+        call = _run(self._resource.subscription, session_id=session_id)
         return cast("BillingSubscription", await call)
 
 

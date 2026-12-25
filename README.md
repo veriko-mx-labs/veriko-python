@@ -50,7 +50,7 @@ validación pasa a `returned`.
 
 ## Familias de operaciones
 
-El cliente agrupa las 75 operaciones M2M de la API en once familias:
+El cliente agrupa las 76 operaciones M2M de la API en once familias:
 
 | familia | qué cubre |
 | --- | --- |
@@ -58,7 +58,7 @@ El cliente agrupa las 75 operaciones M2M de la API en once familias:
 | `client.webhooks` | Registrar endpoints, rotar su secreto, enviar un evento de prueba y leer el historial de entregas |
 | `client.catalog` | Catálogo de bancos SPEI, calendario de días inhábiles SPEI, consulta del banco emisor de una tarjeta y estado del servicio de Banxico |
 | `client.beneficiaries` | Cuentas de beneficiarios guardadas y la importación masiva, como ciclo completo |
-| `client.usage` | Cuota de validaciones, límites de uso y registro de actividad |
+| `client.usage` | Cuota de validaciones, límites de uso, peticiones hechas con clave de API y registro de actividad |
 | `client.account` | Perfil y política de reintentos predeterminada de la cuenta |
 | `client.dashboard` | Resumen del panel |
 | `client.plans` | Catálogo y comparación de planes públicos, sin clave de API |
@@ -230,6 +230,24 @@ Las validaciones por OCR conservan la imagen por omisión. `retain_image=False` 
 validación ya no la necesita, y `Validation.image_retained` pasa a `False`. `validations.image(id)` la
 descarga.
 
+### Corrige una validación
+
+Cuando una validación termina en `failed`, `error`, `not_found` o `invalid`, se envía otra con los datos
+corregidos y `source_validation_id`:
+
+```python
+validation = client.validate_transfer(
+    amount=15000.50,
+    tracking_key="MXBA20250315001234",
+    beneficiary_account="012180004412345678",
+    source_validation_id="f47ac10b-58cc-4372-a567-0e02b2c3d479",
+)
+```
+
+La nueva validación consume cuota y conserva el `client_ref` de la original si no se envía otro.
+`Validation.corrected_from` y `Validation.corrected_to` enlazan las dos. Un origen inexistente responde
+`404` con `not_found`, y uno que no admite corrección, `422` con `correction_source_not_eligible`.
+
 ### Lista y recorre el historial
 
 ```python
@@ -240,9 +258,10 @@ for validation in client.validations.iter(status="valid"):
 
 Una `Page` se comporta como una secuencia y trae `page`, `per_page`, `total` y `total_pages`.
 `page.next_page()` pide la página siguiente con los mismos filtros y devuelve `None` en la última. Sin
-`per_page`, una página trae 10 validaciones, 50 entregas o 25 filas de importación. Los iteradores
-(`iter()`, `iter_deliveries()`, `iter_import_preview()`) piden el máximo que da cada endpoint (50, 100 y
-100), salvo que `per_page` diga otra cosa, y piden la página siguiente sólo cuando hace falta.
+`per_page`, una página trae 10 validaciones, 50 entregas, 25 filas de importación o 25 peticiones del
+registro. Los iteradores (`iter()`, `iter_deliveries()`, `iter_import_preview()`, `iter_api_requests()`)
+piden el máximo que da cada endpoint (50 validaciones y 100 en los demás), salvo que `per_page` diga otra
+cosa, y piden la página siguiente sólo cuando hace falta.
 
 `list()`, `iter()`, `stats()` y `export()` reciben los mismos filtros tipados, así que un filtro mal
 escrito levanta `TypeError`. `type` es `"direct"` u `"ocr"` y `retry_state` es `"pending"`,
@@ -285,6 +304,9 @@ secret = endpoint.secret   # la API lo entrega una sola vez
 tipo con `is_validation_event`, `is_billing_event` e `is_test`. `webhooks.test(id)` envía un evento de
 prueba, `webhooks.deliveries()` e `iter_deliveries()` leen el historial, y `export_deliveries()` lo
 descarga.
+
+`webhooks.list()` devuelve una página de endpoints (50 por omisión, 100 como máximo) y admite `page`,
+`per_page` y `q`; el total está en `meta["pagination"]`. `webhooks.iter()` los recorre todos.
 
 ### Rota el secreto
 
@@ -448,6 +470,15 @@ También están disponibles `error.codes`, `error.field_errors`, `error.has_code
 `validate_account(account, type=None)`, que revisa la estructura de una cuenta CLABE, tarjeta o número
 de celular sin consumir cuota.
 
+`list()` devuelve una página de cuentas (50 por omisión, 100 como máximo). Admite `page`, `per_page`, `q`,
+`date`, `banks` y `with_archived`, y deja el total en `meta["pagination"]`. `iter()` recorre todas las
+páginas:
+
+```python
+for account in client.beneficiaries.iter(q="proveedor", banks=["40012", "40002"]):
+    print(account.label, account.account_number)
+```
+
 ### Importación masiva
 
 ```python
@@ -463,7 +494,15 @@ estado no tiene `ETag`, así que `import_wait()` descarga el cuerpo completo en 
 
 ## Uso
 
-`usage.summary()`, `history()`, `breakdown()`, `limits()`, `heatmap()`, `api_usage()` y `export()`.
+`usage.summary()`, `history()`, `breakdown()`, `limits()`, `heatmap()`, `api_usage()`, `api_requests()`,
+`iter_api_requests()` y `export()`.
+
+`api_requests()` lista las peticiones hechas con clave de API, de la más reciente a la más antigua:
+
+```python
+for request in client.usage.iter_api_requests():
+    print(request.created_at, request.method, request.endpoint, request.response_status)
+```
 
 ## Finanzas y exportaciones de CEP
 

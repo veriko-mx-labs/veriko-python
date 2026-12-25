@@ -18,7 +18,21 @@
         "normalized_data": {
           "amount": 15000.5
         },
-        "purged_at": "2026-10-02T09:30:00Z"
+        "purged_at": "2026-10-02T09:30:00Z",
+        "origin": null,
+        "image_available": false,
+        "retry_state": {
+          "enabled": false,
+          "max_retries": null,
+          "interval_seconds": null,
+          "outcomes": null,
+          "attempts_completed": 0,
+          "next_attempt_at": null,
+          "resolved_at": null,
+          "exhausted_at": null,
+          "cancelled_at": null,
+          "terminal_state": null
+        }
       },
       "links": {
         "self": "/v1/validations/f47ac10b-58cc-4372-a567-0e02b2c3d479"
@@ -26,7 +40,12 @@
     },
     "meta": {
       "version": "1.51.0",
-      "request_id": "b3c4d5e6f7a8"
+      "request_id": "b3c4d5e6f7a8b3c4d5e6f7a8",
+      "api_version": "v1",
+      "datetime": {
+        "timezone": "UTC",
+        "format": "ISO 8601"
+      }
     }
   }
 }

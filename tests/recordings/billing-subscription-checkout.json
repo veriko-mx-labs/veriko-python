@@ -1,0 +1,76 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json; charset=utf-8"
+  },
+  "json": {
+    "data": {
+      "type": "billing_subscription",
+      "id": "4218",
+      "attributes": {
+        "plan_slug": "pro",
+        "plan_name": "Pro",
+        "billing_model": "hybrid",
+        "source": "stripe",
+        "status": "active",
+        "current_period_start": "2026-04-01T00:00:00Z",
+        "current_period_end": "2026-05-01T00:00:00Z",
+        "currency": "MXN",
+        "billing_interval": "month",
+        "overage_enabled": false,
+        "included_validations": 500,
+        "monthly_validation_limit": 10000,
+        "effective_limit": 500,
+        "is_stripe": true,
+        "stripe_subscription_id": "sub_1OaBcDeFgHiJk2",
+        "grant_reason": null,
+        "cancel_at_period_end": false,
+        "cancel_at": null,
+        "canceled_at": null,
+        "trial_start": null,
+        "trial_end": null,
+        "contracted_quantity": 1,
+        "contracted_stripe_price_id": "price_1OaBcDeFgHiJk2",
+        "contracted_unit_amount": 9500,
+        "beneficiaries_max": -1,
+        "bulk_validations_max": 500
+      }
+    },
+    "meta": {
+      "effective_plan_slug": "pro",
+      "has_subscription": true,
+      "quota": {
+        "plan_slug": "pro",
+        "plan_name": "Pro",
+        "billing_model": "hybrid",
+        "source": "stripe",
+        "overage_enabled": false,
+        "overage_available": true,
+        "monthly_limit_override": null,
+        "included_validations": 500,
+        "monthly_validation_limit": 10000,
+        "used": 420,
+        "limit": 500,
+        "remaining": 80,
+        "resets_at": "2026-05-01T00:00:00Z",
+        "quota_kind": "cycle",
+        "renews": true
+      },
+      "checkout_session": {
+        "session_id": "cs_test_a1B2c3D4e5F6g7H8i9J0kL",
+        "status": "completed",
+        "plan_slug": "personal",
+        "verified": true
+      },
+      "pause": {
+        "status": "paused",
+        "pause_starts_at": "2027-01-20T12:00:00Z",
+        "pause_resume_at": "2027-03-20T12:00:00Z",
+        "plan_slug": "negocio",
+        "plan_name": "Negocio",
+        "stripe_subscription_id": "sub_1OaBcDeFgHiJk2",
+        "current_period_end": "2027-01-20T12:00:00Z"
+      }
+    }
+  }
+}

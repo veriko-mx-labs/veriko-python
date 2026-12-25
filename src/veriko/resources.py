@@ -40,6 +40,7 @@ from .errors import (
 )
 from .models import (
     AccountValidation,
+    ApiRequest,
     Bank,
     BankList,
     Beneficiary,
@@ -66,9 +67,12 @@ from .models import (
     WebhookTestResult,
 )
 from .pagination import (
+    API_REQUESTS_PAGE,
+    BENEFICIARIES_PAGE,
     DELIVERIES_PAGE,
     IMPORT_PREVIEW_PAGE,
     VALIDATIONS_PAGE,
+    WEBHOOKS_PAGE,
     Page,
     iterate_pages,
 )
@@ -385,6 +389,7 @@ class Validations(_Resource):
         retry_policy: RetryPolicy | Mapping[str, Any] | None = None,
         client_ref: str | None = None,
         idempotency_key: str | None = None,
+        source_validation_id: str | None = None,
         **legacy: Any,
     ) -> Validation:
         """Validates a SPEI transfer against the Banxico CEP.
@@ -411,6 +416,13 @@ class Validations(_Resource):
         `amount` is required, greater than zero, with up to two decimals and up to 13
         integer digits.
 
+        `source_validation_id` corrects an earlier validation that ended without
+        confirming the transfer (`failed`, `error`, `not_found` or `invalid`): send
+        the corrected data, without uploading the image again. It consumes one quota
+        unit and, without its own `client_ref`, keeps the original one. An unknown
+        original answers `404` (`not_found`), and one that does not allow a
+        correction, `422` (`correction_source_not_eligible`).
+
         If the Banxico query takes more than 45 seconds, the API answers `202` and
         the validation continues in the background: the returned `Validation` has
         `status="processing"` and the verdict is collected with `get()`.
@@ -430,6 +442,7 @@ class Validations(_Resource):
             recipient_is_bank=recipient_is_bank,
             retry_policy=retry_policy,
             client_ref=client_ref,
+            source_validation_id=source_validation_id,
             **legacy,
         )
         return self._sync("/validate", body, idempotency_key)
@@ -515,6 +528,7 @@ class Validations(_Resource):
         retry_policy: RetryPolicy | Mapping[str, Any] | None = None,
         client_ref: str | None = None,
         idempotency_key: str | None = None,
+        source_validation_id: str | None = None,
         **legacy: Any,
     ) -> dict[str, Any]:
         """The body of a validation by fields, with its prior checks."""
@@ -563,6 +577,7 @@ class Validations(_Resource):
                     "receiver_bank": fields["receiver_bank"],
                     "recipient_is_bank": fields["recipient_is_bank"],
                     "client_ref": client_ref,
+                    "source_validation_id": source_validation_id,
                 }
             )
         )
@@ -1206,16 +1221,46 @@ class Webhooks(_Resource):
         response = self._transport.request("POST", "/webhooks", json_body=body)
         return WebhookEndpoint.from_item(response.json().get("data") or {})
 
-    def list(self) -> Sequence[WebhookEndpoint]:
-        """Lists the registered endpoints, without their secrets.
+    def list(
+        self, *, page: int | None = None, per_page: int | None = None, q: str | None = None
+    ) -> ApiList[WebhookEndpoint]:
+        """Lists the registered endpoints, without their secrets, one page at a time.
 
-        `GET /v1/webhooks`.
+        `GET /v1/webhooks`. A page carries 50 endpoints without `per_page`, and 100 at
+        most; `meta["pagination"]` has the totals and `iter()` walks every page. `q`
+        searches the URL and the description.
         """
-        response = self._transport.request("GET", "/webhooks")
-        data = response.json().get("data")
-        if not isinstance(data, list):
-            return []
-        return [WebhookEndpoint.from_item(item) for item in data if isinstance(item, dict)]
+        result = self._page(page=page, per_page=per_page, q=q)
+        return ApiList(result.items, meta=result.meta)
+
+    def iter(
+        self,
+        *,
+        page: int | None = None,
+        per_page: int | None = None,
+        max_pages: int | None = None,
+        q: str | None = None,
+    ) -> Iterator[WebhookEndpoint]:
+        """Walks every endpoint, with the filter of `list()`.
+
+        It asks for the most the endpoint gives per page (100) unless `per_page` says
+        otherwise. `page` is the page to start at and `max_pages` bounds the walk.
+        """
+        return iterate_pages(
+            lambda number: self._page(page=number, per_page=per_page or WEBHOOKS_PAGE.maximum, q=q),
+            start_page=page or 1,
+            max_pages=max_pages,
+        )
+
+    def _page(
+        self, *, page: int | None, per_page: int | None, q: str | None
+    ) -> Page[WebhookEndpoint]:
+        response = self._transport.request(
+            "GET", "/webhooks", query=_clean({"page": page, "per_page": per_page, "q": q})
+        )
+        return Page.from_response(
+            response.json(), WebhookEndpoint.from_item, default_per_page=WEBHOOKS_PAGE.default
+        )
 
     def update(
         self,
@@ -1573,20 +1618,91 @@ class Beneficiaries(_Resource):
         response = self._transport.request("POST", "/beneficiaries", json_body=body)
         return Beneficiary.from_response(response.json())
 
-    def list(self, *, with_archived: str | None = None) -> Sequence[Beneficiary]:
-        """Lists the saved beneficiary accounts.
+    def list(
+        self,
+        *,
+        with_archived: str | None = None,
+        page: int | None = None,
+        per_page: int | None = None,
+        q: str | None = None,
+        date: str | None = None,
+        banks: str | Sequence[str] | None = None,
+    ) -> ApiList[Beneficiary]:
+        """Lists the saved beneficiary accounts, one page at a time, newest first.
 
-        `GET /beneficiaries`. Not paginated: the whole list comes back. The
+        `GET /beneficiaries`. A page carries 50 accounts without `per_page`, and 100 at
+        most; `meta["pagination"]` has the totals and `iter()` walks every page. The
         `with_archived` filter is `0` for active only, `1` for archived only; without
-        it, both.
+        it, both. `q` searches the alias, the bank name and the account number,
+        `date` is the creation day as `YYYY-MM-DD`, and `banks` accepts bank keys as a
+        list or comma-separated.
         """
-        response = self._transport.request(
-            "GET", "/beneficiaries", query=_clean({"with_archived": with_archived})
+        result = self._page(
+            page=page,
+            per_page=per_page,
+            with_archived=with_archived,
+            q=q,
+            date=date,
+            banks=banks,
         )
-        data = response.json().get("data")
-        if not isinstance(data, list):
-            return []
-        return [Beneficiary.from_item(item) for item in data if isinstance(item, dict)]
+        return ApiList(result.items, meta=result.meta)
+
+    def iter(
+        self,
+        *,
+        page: int | None = None,
+        per_page: int | None = None,
+        max_pages: int | None = None,
+        with_archived: str | None = None,
+        q: str | None = None,
+        date: str | None = None,
+        banks: str | Sequence[str] | None = None,
+    ) -> Iterator[Beneficiary]:
+        """Walks every account that matches the filters of `list()`.
+
+        It asks for the most the endpoint gives per page (100) unless `per_page` says
+        otherwise. `page` is the page to start at and `max_pages` bounds the walk.
+        """
+        return iterate_pages(
+            lambda number: self._page(
+                page=number,
+                per_page=per_page or BENEFICIARIES_PAGE.maximum,
+                with_archived=with_archived,
+                q=q,
+                date=date,
+                banks=banks,
+            ),
+            start_page=page or 1,
+            max_pages=max_pages,
+        )
+
+    def _page(
+        self,
+        *,
+        page: int | None,
+        per_page: int | None,
+        with_archived: str | None,
+        q: str | None,
+        date: str | None,
+        banks: str | Sequence[str] | None,
+    ) -> Page[Beneficiary]:
+        response = self._transport.request(
+            "GET",
+            "/beneficiaries",
+            query=_clean(
+                {
+                    "page": page,
+                    "per_page": per_page,
+                    "with_archived": with_archived,
+                    "q": q,
+                    "date": date,
+                    "banks": _comma_list(banks),
+                }
+            ),
+        )
+        return Page.from_response(
+            response.json(), Beneficiary.from_item, default_per_page=BENEFICIARIES_PAGE.default
+        )
 
     def update(
         self,
@@ -1954,6 +2070,45 @@ class Usage(_Resource):
         """
         response = self._transport.request("GET", "/api/usage")
         return ApiUsage.from_response(response.json())
+
+    def api_requests(
+        self, *, page: int | None = None, per_page: int | None = None
+    ) -> Page[ApiRequest]:
+        """Lists the requests made with an API key, newest first.
+
+        `GET /api/requests`. A page carries 25 rows without `per_page`, and 100 at
+        most. It includes the test-bank requests and those that answered with an
+        error, but not the ones made from the console or connected apps.
+        """
+        response = self._transport.request(
+            "GET", "/api/requests", query=_clean({"page": page, "per_page": per_page})
+        )
+        return Page.from_response(
+            response.json(),
+            ApiRequest.from_item,
+            default_per_page=API_REQUESTS_PAGE.default,
+            fetch=lambda number: self.api_requests(page=number, per_page=per_page),
+        )
+
+    def iter_api_requests(
+        self,
+        *,
+        page: int | None = None,
+        per_page: int | None = None,
+        max_pages: int | None = None,
+    ) -> Iterator[ApiRequest]:
+        """Walks every request of `api_requests()`.
+
+        It asks for the most the endpoint gives per page (100) unless `per_page` says
+        otherwise. `page` is the page to start at and `max_pages` bounds the walk.
+        """
+        return iterate_pages(
+            lambda number: self.api_requests(
+                page=number, per_page=per_page or API_REQUESTS_PAGE.maximum
+            ),
+            start_page=page or 1,
+            max_pages=max_pages,
+        )
 
     def export(
         self,
@@ -2344,12 +2499,19 @@ class Finance(_Resource):
 class Billing(_Resource):
     """Active subscription of the authenticated account."""
 
-    def get_subscription(self) -> BillingSubscription:
-        response = self._transport.request("GET", "/billing/subscription")
+    def get_subscription(self, *, session_id: str | None = None) -> BillingSubscription:
+        """`GET /billing/subscription`: the active subscription and its quota.
+
+        With the `session_id` of a Stripe Checkout session, `checkout_session` says
+        whether the purchase is already reflected in the subscription.
+        """
+        response = self._transport.request(
+            "GET", "/billing/subscription", query=_clean({"session_id": session_id})
+        )
         return BillingSubscription.from_response(response.json())
 
-    def subscription(self) -> BillingSubscription:
-        return self.get_subscription()
+    def subscription(self, *, session_id: str | None = None) -> BillingSubscription:
+        return self.get_subscription(session_id=session_id)
 
 
 # ── Shared helpers ──────────────────────────────────────────────────────────

@@ -21,7 +21,8 @@
         "id": "40021",
         "attributes": {
           "code": "40021",
-          "name": "HSBC"
+          "name": "HSBC",
+          "aliases": []
         }
       },
       {
@@ -29,7 +30,8 @@
         "id": "40002",
         "attributes": {
           "code": "40002",
-          "name": "BANCO NACIONAL DE MEXICO"
+          "name": "BANCO NACIONAL DE MEXICO",
+          "aliases": []
         }
       }
     ],

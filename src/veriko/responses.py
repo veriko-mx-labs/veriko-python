@@ -64,7 +64,9 @@ class BinLookup(ApiObject):
 class BanxicoStatus(ApiObject):
     """Status of the Banxico query service (`GET /status/banxico`).
 
-    `status` is `operational`, `degraded`, `down` or `unknown`.
+    `status` is `operational`, `degraded`, `down` or `unknown`. `bank_connections`
+    lists the institutions with a SPEI connection finding (`status`, `verified_at`,
+    `source` and `findings`); it does not change `status`.
     """
 
     status: str
@@ -73,6 +75,7 @@ class BanxicoStatus(ApiObject):
     last_verified_at: str | None
     estimated_recovery_at: str | None
     check_interval_seconds: int
+    bank_connections: dict[str, Any]
 
 
 class BanxicoTimeseries(ApiObject):
@@ -129,12 +132,14 @@ class PlanQuota(ApiObject):
     billing_model: str
     overage_enabled: bool
     included_validations: int | None
+    percentage: float
+    threshold: str
+    quota_kind: str
+    renews: bool
 
 
 class ApiUsage(ApiObject):
     """API usage metrics of the account (`GET /api/usage`)."""
-
-    _content: ClassVar[str] = "data"
 
     requests_today: int
     requests_month: int
@@ -204,7 +209,11 @@ class DashboardSummary(ApiObject):
 
 
 class BillingSubscription(ApiObject):
-    """The active subscription of the account (`GET /billing/subscription`)."""
+    """The active subscription of the account (`GET /billing/subscription`).
+
+    The `contracted_*` fields describe the base price the subscription pays today,
+    and are `None` when it is not on record.
+    """
 
     plan_slug: str
     plan_name: str
@@ -229,6 +238,21 @@ class BillingSubscription(ApiObject):
     canceled_at: str | None
     trial_start: str | None
     trial_end: str | None
+    contracted_quantity: int | None
+    contracted_stripe_price_id: str | None
+    contracted_unit_amount: int | None
+
+    @property
+    def checkout_session(self) -> dict[str, Any] | None:
+        """`meta.checkout_session`: present when the read carried `session_id`."""
+        value = self.meta.get("checkout_session")
+        return value if isinstance(value, dict) else None
+
+    @property
+    def pause(self) -> dict[str, Any] | None:
+        """`meta.pause`: present when a pause is scheduled or in force."""
+        value = self.meta.get("pause")
+        return value if isinstance(value, dict) else None
 
 
 # ── Plans ──────────────────────────────────────────────────────────────────

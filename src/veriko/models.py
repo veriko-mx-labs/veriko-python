@@ -178,6 +178,54 @@ class DuplicateOf(ResponseCarrier):
 
 
 @dataclass(frozen=True)
+class CorrectionLink(ResponseCarrier):
+    """The other end of a correction: the validation corrected, or the one that corrects it.
+
+    `created_at` is `None` when it is not on record.
+    """
+
+    id: str
+    created_at: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> CorrectionLink:
+        return cls(id=str(data.get("id") or ""), created_at=data.get("created_at"))
+
+
+@dataclass(frozen=True)
+class MaskedAccount(ResponseCarrier):
+    """The visible digits of the beneficiary account when the receipt hides it.
+
+    The full account is never rebuilt. Each value is `None` when the receipt does
+    not allow reading or deducing it.
+    """
+
+    visible_first: str | None = None
+    visible_last: str | None = None
+    total_length_hint: int | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> MaskedAccount:
+        return cls(
+            visible_first=data.get("visible_first"),
+            visible_last=data.get("visible_last"),
+            total_length_hint=data.get("total_length_hint"),
+        )
+
+
+@dataclass(frozen=True)
+class FieldError(ResponseCarrier):
+    """The typed error of one field in a terminal failure, without the value sent."""
+
+    field: str
+    code: str
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> FieldError:
+        return cls(field=str(data.get("field") or ""), code=str(data.get("code") or ""))
+
+
+@dataclass(frozen=True)
 class AccountConflict(ResponseCarrier):
     """The clash between the account sent and the one the receipt image shows.
 
@@ -288,6 +336,12 @@ class Validation(ResponseCarrier):
     keeps the receipt file, and `purged_at` marks a permanently deleted validation,
     which is left as a tombstone.
 
+    `image_available` says whether `image()` can serve the receipt file.
+    `corrected_from` is the validation this one corrects, when it was created with
+    `source_validation_id`, and `corrected_to` the latest correction of this one.
+    `masked_account` carries the visible digits of a hidden account, and
+    `field_errors` the typed errors by field of a terminal failure.
+
     `truncated_fields` lists the fields the receipt shows cut off with an ellipsis.
     Two values of `error_code` do not come from the Banxico diagnosis:
     `tracking_key_truncated` (the receipt shows the tracking key cut off and there
@@ -315,6 +369,11 @@ class Validation(ResponseCarrier):
     account_conflict: AccountConflict | None = None
     candidate_match: CandidateMatch | None = None
     truncated_fields: list[TruncatedField] | None = None
+    corrected_from: CorrectionLink | None = None
+    corrected_to: CorrectionLink | None = None
+    masked_account: MaskedAccount | None = None
+    field_errors: list[FieldError] | None = None
+    image_available: bool | None = None
     account_cross_checked: bool | None = None
     image_retained: bool | None = None
     purged_at: str | None = None
@@ -383,6 +442,15 @@ class Validation(ResponseCarrier):
         return self.purged_at is not None
 
     @property
+    def beneficiary_saved(self) -> bool | None:
+        """Whether the account is among the saved beneficiaries.
+
+        It travels in `get()` and `recheck()`; `None` when the response lacks it.
+        """
+        value = self.attributes.get("beneficiary_saved")
+        return value if isinstance(value, bool) else None
+
+    @property
     def payment_status(self) -> PaymentStatus | None:
         """The payment status Banxico gave at the last recheck, if there is one.
 
@@ -402,6 +470,10 @@ class Validation(ResponseCarrier):
         account_conflict = attributes.get("account_conflict")
         candidate_match = attributes.get("candidate_match")
         truncated_fields = attributes.get("truncated_fields")
+        corrected_from = attributes.get("corrected_from")
+        corrected_to = attributes.get("corrected_to")
+        masked_account = attributes.get("masked_account")
+        field_errors = attributes.get("field_errors")
         cross_checked = attributes.get("account_cross_checked")
         return cls(
             id=str(data.get("id") or ""),
@@ -439,6 +511,25 @@ class Validation(ResponseCarrier):
                 if isinstance(truncated_fields, list)
                 else None
             ),
+            corrected_from=(
+                CorrectionLink.from_dict(corrected_from)
+                if isinstance(corrected_from, dict)
+                else None
+            ),
+            corrected_to=(
+                CorrectionLink.from_dict(corrected_to) if isinstance(corrected_to, dict) else None
+            ),
+            masked_account=(
+                MaskedAccount.from_dict(masked_account)
+                if isinstance(masked_account, dict)
+                else None
+            ),
+            field_errors=(
+                [FieldError.from_dict(item) for item in field_errors if isinstance(item, dict)]
+                if isinstance(field_errors, list)
+                else None
+            ),
+            image_available=attributes.get("image_available"),
             account_cross_checked=(cross_checked if isinstance(cross_checked, bool) else None),
             image_retained=attributes.get("image_retained"),
             purged_at=attributes.get("purged_at"),
@@ -716,6 +807,7 @@ class ValidationSummary(ResponseCarrier):
     purged_at: str | None = None
     retry_state: RetryState | None = None
     client_ref: str | None = None
+    error_code: str | None = None
     attributes: dict[str, Any] = field(default_factory=dict, repr=False)
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
@@ -751,6 +843,7 @@ class ValidationSummary(ResponseCarrier):
             purged_at=attributes.get("purged_at"),
             retry_state=RetryState.from_dict(retry_state) if retry_state is not None else None,
             client_ref=attributes.get("client_ref"),
+            error_code=attributes.get("error_code"),
             attributes=attributes,
             raw=item,
         )
@@ -770,7 +863,6 @@ class RetryAttempt(ResponseCarrier):
     new_status: str | None = None
     processing_time_ms: int | None = None
     error_code: str | None = None
-    proxy_pool_member: str | None = None
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     @classmethod
@@ -786,7 +878,35 @@ class RetryAttempt(ResponseCarrier):
             new_status=item.get("new_status"),
             processing_time_ms=item.get("processing_time_ms"),
             error_code=item.get("error_code"),
-            proxy_pool_member=item.get("proxy_pool_member"),
+            raw=item,
+        )
+
+
+@dataclass(frozen=True)
+class ApiRequest(ResponseCarrier):
+    """A request made with an API key, as the activity log keeps it.
+
+    `endpoint` is the path without the query string, and `is_playground` marks the
+    requests to the test bank.
+    """
+
+    method: str
+    endpoint: str
+    response_status: int
+    processing_time_ms: int
+    is_playground: bool = False
+    created_at: str | None = None
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
+
+    @classmethod
+    def from_item(cls, item: dict[str, Any]) -> ApiRequest:
+        return cls(
+            method=str(item.get("method") or ""),
+            endpoint=str(item.get("endpoint") or ""),
+            response_status=int(item.get("response_status") or 0),
+            processing_time_ms=int(item.get("processing_time_ms") or 0),
+            is_playground=bool(item.get("is_playground", False)),
+            created_at=item.get("created_at"),
             raw=item,
         )
 
@@ -950,7 +1070,8 @@ class SpeiCalendar(ResponseCarrier):
     """The SPEI non-business-day calendar of a year, with the provision it comes from.
 
     `non_business_days` only carries the non-business days from Monday to Friday, as
-    `YYYY-MM-DD`; Saturdays and Sundays are always non-business. `source` is the
+    `YYYY-MM-DD`; Saturdays and Sundays are always non-business, and
+    `weekend_non_business_days` carries those the provision also names. `source` is the
     official provision (`issuer`, `published_in`, `published_on` and `title`).
     `covered_years` lists the years that have a calendar, and `etag` is passed as
     `if_none_match` on the next read.
@@ -962,6 +1083,7 @@ class SpeiCalendar(ResponseCarrier):
     covered_years: list[int] = field(default_factory=list)
     etag: str | None = None
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
+    weekend_non_business_days: list[str] = field(default_factory=list)
 
     @classmethod
     def from_response(cls, body: dict[str, Any], *, etag: str | None = None) -> SpeiCalendar:
@@ -972,6 +1094,7 @@ class SpeiCalendar(ResponseCarrier):
         covered = meta.get("covered_years") if isinstance(meta, dict) else None
         days = attributes.get("non_business_days")
         source = attributes.get("source")
+        weekend = attributes.get("weekend_non_business_days")
         year = attributes.get("year")
         return cls(
             year=year if isinstance(year, int) else None,
@@ -980,6 +1103,9 @@ class SpeiCalendar(ResponseCarrier):
             covered_years=[int(y) for y in covered] if isinstance(covered, list) else [],
             etag=etag,
             raw=item,
+            weekend_non_business_days=(
+                [str(day) for day in weekend] if isinstance(weekend, list) else []
+            ),
         )
 
 
@@ -1249,7 +1375,8 @@ class UsageSummary(ResponseCarrier):
     cycle and `trial` for the trial validations of an account that has not yet
     activated the free plan. With `trial`, `renews` is `False`: the quota is not
     replenished and `resets_at` marks the end of the technical period, not more
-    units.
+    units. `percentage` is the share of `limit` consumed, up to 100, and
+    `threshold` is `ok`, `warn` or `exceeded`.
     """
 
     plan_slug: str | None = None
@@ -1265,6 +1392,8 @@ class UsageSummary(ResponseCarrier):
     renews: bool | None = None
     attributes: dict[str, Any] = field(default_factory=dict, repr=False)
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
+    percentage: float | None = None
+    threshold: str | None = None
 
     @classmethod
     def from_response(cls, body: dict[str, Any]) -> UsageSummary:
@@ -1284,6 +1413,8 @@ class UsageSummary(ResponseCarrier):
             renews=attributes.get("renews"),
             attributes=attributes,
             raw=body,
+            percentage=attributes.get("percentage"),
+            threshold=attributes.get("threshold"),
         )
 
 
@@ -1334,6 +1465,7 @@ __all__ = [
     "TERMINAL_STATUSES",
     "WEBHOOK_EVENTS",
     "WEBHOOK_TEST_EVENT",
+    "ApiRequest",
     "Bank",
     "BankList",
     "BanxicoConfirmed",
@@ -1342,7 +1474,10 @@ __all__ = [
     "BeneficiaryImportRow",
     "BeneficiaryLookup",
     "CepDocument",
+    "CorrectionLink",
     "Document",
+    "FieldError",
+    "MaskedAccount",
     "QueuedValidation",
     "RetryAttempt",
     "RetryPolicy",

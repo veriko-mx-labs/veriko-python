@@ -11,7 +11,14 @@
         "metric": "volume",
         "scope": "self",
         "series": [
-          {}
+          {
+            "bucket": "2026-12-22",
+            "total": 37,
+            "direct": 10,
+            "ocr": 27,
+            "valid": 35,
+            "errored": 1
+          }
         ]
       }
     },

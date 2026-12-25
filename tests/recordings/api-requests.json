@@ -1,0 +1,41 @@
+{
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json; charset=utf-8"
+  },
+  "json": {
+    "data": [
+      {
+        "method": "POST",
+        "endpoint": "/v1/validate",
+        "response_status": 200,
+        "processing_time_ms": 1250,
+        "is_playground": false,
+        "created_at": "2026-12-01T11:30:00Z"
+      },
+      {
+        "method": "GET",
+        "endpoint": "/v1/validations",
+        "response_status": 200,
+        "processing_time_ms": 180,
+        "is_playground": true,
+        "created_at": "2026-12-01T11:28:00Z"
+      }
+    ],
+    "meta": {
+      "version": "1.418.0",
+      "api_version": "v1",
+      "request_id": "a1b2c3d4e5f6a7b8c9d0e1f2",
+      "datetime": {
+        "timezone": "UTC",
+        "format": "ISO 8601"
+      },
+      "pagination": {
+        "page": 1,
+        "per_page": 25,
+        "total": 125,
+        "total_pages": 5
+      }
+    }
+  }
+}

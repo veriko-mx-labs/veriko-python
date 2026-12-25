@@ -2,7 +2,7 @@
   "status": 200,
   "headers": {
     "Content-Type": "application/json; charset=utf-8",
-    "ETag": "W/\"0-queued\""
+    "ETag": "W/\"1-queued\""
   },
   "json": {
     "data": {
@@ -14,7 +14,25 @@
         "status": "queued",
         "enqueued_at": "2025-03-15T14:22:10Z",
         "expires_at": "2025-03-15T15:22:10Z",
-        "etag_version": 0
+        "etag_version": 1,
+        "origin": null,
+        "banxico_status": "pending",
+        "processing_time_ms": null,
+        "created_at": "2025-03-15T14:22:10Z",
+        "completed_at": null,
+        "image_available": true,
+        "retry_state": {
+          "enabled": false,
+          "max_retries": null,
+          "interval_seconds": null,
+          "outcomes": null,
+          "attempts_completed": 0,
+          "next_attempt_at": null,
+          "resolved_at": null,
+          "exhausted_at": null,
+          "cancelled_at": null,
+          "terminal_state": null
+        }
       },
       "links": {
         "self": "/v1/validations/f47ac10b-58cc-4372-a567-0e02b2c3d479"
@@ -23,7 +41,7 @@
     "meta": {
       "version": "1.59.1",
       "api_version": "v1",
-      "request_id": "a9b0c1d2e3f4",
+      "request_id": "a9b0c1d2e3f4a9b0c1d2e3f4",
       "datetime": {
         "timezone": "UTC",
         "format": "ISO 8601"

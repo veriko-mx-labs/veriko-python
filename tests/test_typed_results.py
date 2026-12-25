@@ -58,7 +58,7 @@ CASES = [
     ),
     Case("usage-limits", "usage-limits", lambda c: c.usage.limits(), responses.UsageLimits),
     Case("usage-heatmap", "usage-heatmap", lambda c: c.usage.heatmap(), responses.UsageHeatmap),
-    Case("api-usage", "api-usage", lambda c: c.usage.api_usage(), responses.ApiUsage, "data"),
+    Case("api-usage", "api-usage", lambda c: c.usage.api_usage(), responses.ApiUsage),
     Case(
         "profile",
         "account-profile",
@@ -330,3 +330,29 @@ def test_a_model_built_by_hand_reads_none_for_what_it_lacks() -> None:
     assert stats.id is None
     assert stats.meta == {}
     assert stats == {"total": 3}
+
+
+def test_the_checkout_session_and_the_pause_of_a_subscription(
+    client: Veriko, server: RecordingServer
+) -> None:
+    server.enqueue_recording("billing-subscription-checkout")
+
+    subscription = client.billing.subscription(session_id="cs_test_a1B2c3D4e5F6g7H8i9J0kL")
+
+    assert "session_id=cs_test_" in server.requests[0].path
+    assert subscription.contracted_unit_amount == 9500
+    assert subscription.checkout_session is not None
+    assert subscription.checkout_session["verified"] is True
+    assert subscription.pause is not None
+    assert subscription.pause["status"] == "paused"
+
+
+def test_the_bank_connections_and_the_weekend_days(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue_recording("banxico-status")
+    server.enqueue_recording("spei-calendar")
+
+    status = client.catalog.banxico_status()
+    calendar = client.catalog.spei_calendar(2026)
+
+    assert status.bank_connections["status"] in ("ok", "unknown")
+    assert calendar.weekend_non_business_days == ["2026-12-12"]

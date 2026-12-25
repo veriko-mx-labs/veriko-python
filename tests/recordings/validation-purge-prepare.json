@@ -25,7 +25,9 @@
           "webhook_deliveries": 1,
           "notifications": 0,
           "idempotency_responses": 1,
-          "audit_traces": true
+          "audit_traces": true,
+          "trace_events": 3,
+          "exchange_summaries": 1
         },
         "will_keep": [
           "id",

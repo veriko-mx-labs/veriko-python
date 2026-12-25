@@ -229,7 +229,7 @@ def test_list_the_retry_attempts(client: Veriko, server: RecordingServer) -> Non
     assert [i.attempt_number for i in attempts] == [1, 2]
     assert attempts[1].new_status == "valid"
     assert attempts[1].dispatched_at == "2025-03-17T08:20:00Z"
-    assert attempts[0].proxy_pool_member == "proxy-01"
+    assert not hasattr(attempts[0], "proxy_pool_member")
 
 
 def test_change_the_retry_policy(client: Veriko, server: RecordingServer) -> None:
@@ -462,8 +462,8 @@ def test_polling_goes_through_a_304(client: Veriko, server: RecordingServer) -> 
 
     assert validation.status == "valid"
     assert len(server.requests) == 3
-    assert server.requests[1].header("if-none-match") == 'W/"0-queued"'
-    assert server.requests[2].header("if-none-match") == 'W/"0-queued"'
+    assert server.requests[1].header("if-none-match") == 'W/"1-queued"'
+    assert server.requests[2].header("if-none-match") == 'W/"1-queued"'
 
 
 def test_poll_from_the_queue_until_the_verdict(client: Veriko, server: RecordingServer) -> None:
@@ -870,3 +870,35 @@ def test_a_purged_validation_is_left_as_a_tombstone(
     assert validation.attributes["normalized_data"] == {"amount": 15000.5}
     assert validation.request_data == {}
     assert validation.has_cep is False
+
+
+def test_the_correction_and_the_field_errors_of_a_validation(
+    client: Veriko, server: RecordingServer
+) -> None:
+    server.enqueue_recording("validation-corrected")
+
+    validation = client.validations.get(VALIDATION_ID)
+
+    assert validation.corrected_from is not None
+    assert validation.corrected_from.id == "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+    assert validation.corrected_to is not None
+    assert validation.masked_account is not None
+    assert validation.masked_account.total_length_hint == 18
+    assert validation.field_errors is not None
+    assert validation.field_errors[0].field == "beneficiary_account"
+    assert validation.field_errors[0].code == "account_unresolvable"
+    assert validation.image_available is False
+    assert validation.beneficiary_saved is False
+
+
+def test_send_the_validation_that_is_corrected(client: Veriko, server: RecordingServer) -> None:
+    server.enqueue_recording("validate-valid")
+
+    client.validate_transfer(
+        amount=15000.50,
+        tracking_key="MXBA20250315001234",
+        beneficiary_account="012180004412345678",
+        source_validation_id=VALIDATION_ID,
+    )
+
+    assert server.requests[0].json()["source_validation_id"] == VALIDATION_ID
