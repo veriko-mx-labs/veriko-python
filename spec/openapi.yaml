@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.432.0
+  version: 1.434.0
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -5802,6 +5802,8 @@ paths:
                                     x-translations:
                                       en:
                                         description: '`true` when the beneficiary account is already active in the owning organization''s own catalog. An archived link does not count; a partial or unresolvable account gives `false`.'
+                                  corrected_to:
+                                    $ref: '#/components/schemas/ValidationCorrectionRef'
               examples:
                 valid_with_cep:
                   summary: Validación confirmada con certificado CEP disponible
@@ -8686,7 +8688,7 @@ paths:
                                 properties:
                                   user_name:
                                     type: string
-                                    description: Nombre de la persona dueña de la validación. Sólo falta si esa cuenta ya no existe.
+                                    description: Nombre de la persona dueña de la validación. Sólo falta cuando esa cuenta ya no existe.
                                     example: Nombre de ejemplo
                                     x-translations:
                                       en:
@@ -8698,6 +8700,8 @@ paths:
                                     x-translations:
                                       en:
                                         description: '`true` when the beneficiary account is already active in the owning organization''s own catalog. An archived link does not count; a partial or unresolvable account gives `false`.'
+                                  corrected_to:
+                                    $ref: '#/components/schemas/ValidationCorrectionRef'
                       meta:
                         type: object
                         properties:
@@ -27411,38 +27415,6 @@ components:
                       description: |-
                         Earlier validation that this one corrects, when it was sent with `source_validation_id`. It only
                         appears on the correction; the original returns this validation in its `corrected_to`.
-                corrected_to:
-                  type: object
-                  required:
-                    - id
-                    - created_at
-                  description: |-
-                    Corrección directa más reciente de esta validación; sólo en el
-                    detalle y cuando existe y no está retirada.
-                  properties:
-                    id:
-                      type: string
-                      format: uuid
-                      description: Identificador de la corrección más reciente.
-                      example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
-                      x-translations:
-                        en:
-                          description: Identifier of the most recent correction.
-                    created_at:
-                      type:
-                        - string
-                        - 'null'
-                      format: date-time
-                      description: Fecha y hora de creación de la corrección, en ISO 8601 UTC. `null` cuando no consta.
-                      example: '2026-10-01T15:04:05Z'
-                      x-translations:
-                        en:
-                          description: Date and time the correction was created, in ISO 8601 UTC. `null` when not recorded.
-                  x-translations:
-                    en:
-                      description: |-
-                        Most recent direct correction of this validation; only in
-                        the detail view and when it exists and is not withdrawn.
                 masked_account:
                   type: object
                   required:
@@ -29104,6 +29076,38 @@ components:
                 - returned
                 - failed
                 - error
+    ValidationCorrectionRef:
+      type: object
+      required:
+        - id
+        - created_at
+      description: |-
+        Corrección directa más reciente de esta validación; sólo en el
+        detalle y cuando existe y no está retirada.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador de la corrección más reciente.
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+          x-translations:
+            en:
+              description: Identifier of the most recent correction.
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Fecha y hora de creación de la corrección, en ISO 8601 UTC. `null` cuando no consta.
+          example: '2026-10-01T15:04:05Z'
+          x-translations:
+            en:
+              description: Date and time the correction was created, in ISO 8601 UTC. `null` when not recorded.
+      x-translations:
+        en:
+          description: |-
+            Most recent direct correction of this validation; only in
+            the detail view and when it exists and is not withdrawn.
     RetryAttempt:
       type: object
       description: Intento de reintento automático de una validación.
