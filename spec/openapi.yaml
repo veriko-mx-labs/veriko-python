@@ -13,7 +13,7 @@ info:
     Las integraciones programáticas se autentican mediante una clave de API (`Authorization: Bearer veriko_…`).
 
     Aviso de seguridad: no se ha autorizado ninguna prueba de seguridad, escaneo ni prueba de penetración de terceros sobre esta API. El aviso completo y el contacto para reportar vulnerabilidades están en `/.well-known/security.txt`.
-  version: 1.438.0
+  version: 1.471.1
   contact:
     name: Veriko Support
     email: soporte@veriko.mx
@@ -828,6 +828,40 @@ paths:
                         format: ISO 8601
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '402':
+          description: '`payment_pending`: la suscripción tiene un cobro sin pagar y no hay validaciones hasta que se pague. No trae `Retry-After`: reintentar no lo resuelve.'
+          x-translations:
+            en:
+              description: '`payment_pending`: the subscription has an unpaid charge and there are no validations until it is paid. It carries no `Retry-After`: retrying does not fix it.'
+              examples:
+                payment_pending:
+                  value:
+                    errors:
+                      - detail: Your last payment has not been collected. Validations for the new period open once you pay.
+                        hint: Update your payment method. Your quota opens on its own once the charge is confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                payment_pending:
+                  summary: Pago pendiente
+                  x-translations:
+                    en:
+                      summary: Payment pending
+                  value:
+                    errors:
+                      - status: '402'
+                        code: payment_pending
+                        detail: Tu último pago no se ha cobrado. Las validaciones del periodo nuevo se abren al pagar.
+                        hint: Actualiza tu método de pago; al confirmarse el cobro, la cuota se abre sola.
+                    meta:
+                      version: 1.443.0
+                      api_version: v1
+                      request_id: b7c2d9e4f1a35806c4d2e9f0
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -2646,6 +2680,40 @@ paths:
                         format: ISO 8601
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '402':
+          description: '`payment_pending`: la suscripción tiene un cobro sin pagar y no hay validaciones hasta que se pague. No trae `Retry-After`: reintentar no lo resuelve.'
+          x-translations:
+            en:
+              description: '`payment_pending`: the subscription has an unpaid charge and there are no validations until it is paid. It carries no `Retry-After`: retrying does not fix it.'
+              examples:
+                payment_pending:
+                  value:
+                    errors:
+                      - detail: Your last payment has not been collected. Validations for the new period open once you pay.
+                        hint: Update your payment method. Your quota opens on its own once the charge is confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                payment_pending:
+                  summary: Pago pendiente
+                  x-translations:
+                    en:
+                      summary: Payment pending
+                  value:
+                    errors:
+                      - status: '402'
+                        code: payment_pending
+                        detail: Tu último pago no se ha cobrado. Las validaciones del periodo nuevo se abren al pagar.
+                        hint: Actualiza tu método de pago; al confirmarse el cobro, la cuota se abre sola.
+                    meta:
+                      version: 1.443.0
+                      api_version: v1
+                      request_id: b7c2d9e4f1a35806c4d2e9f0
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
@@ -2818,6 +2886,21 @@ paths:
                     errors:
                       - detail: Some data needs fixing.
                       - detail: The receipt hides the account and we could not identify it.
+                tracking_key_truncated:
+                  value:
+                    errors:
+                      - detail: Some data needs fixing.
+                      - detail: The tracking key is missing at least one character. Send the complete one.
+                tracking_key_invalid_length:
+                  value:
+                    errors:
+                      - detail: Some data needs fixing.
+                      - detail: BBVA MEXICO tracking keys have 24 characters; this one has 22 and is incomplete.
+                clabe_receiver_mismatch:
+                  value:
+                    errors:
+                      - detail: Some data needs fixing.
+                      - detail: The CLABE belongs to BANREGIO (40058), not to BBVA MEXICO (40012).
                 preflight_failed:
                   value:
                     errors:
@@ -3580,6 +3663,72 @@ paths:
                       datetime:
                         timezone: UTC
                         format: ISO 8601
+                tracking_key_truncated:
+                  summary: Clave de rastreo cortada en el comprobante, sin referencia
+                  x-translations:
+                    en:
+                      summary: Tracking key cut off on the receipt, with no reference
+                  value:
+                    errors:
+                      - status: '422'
+                        code: preflight_failed
+                        detail: Hay datos por corregir.
+                      - status: '422'
+                        code: tracking_key_truncated
+                        detail: A la clave de rastreo le falta al menos un carácter. Envía la completa.
+                        source:
+                          pointer: /data/attributes/tracking_key
+                    meta:
+                      version: 1.422.0
+                      api_version: v1
+                      request_id: 5c1f0e7a92d45c1f0e7a92d4
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                tracking_key_invalid_length:
+                  summary: Clave de rastreo leída con longitud inválida, sin referencia
+                  x-translations:
+                    en:
+                      summary: Tracking key read with an invalid length, with no reference
+                  value:
+                    errors:
+                      - status: '422'
+                        code: preflight_failed
+                        detail: Hay datos por corregir.
+                      - status: '422'
+                        code: tracking_key_invalid_length
+                        detail: 'Las claves de BBVA MEXICO tienen 24 caracteres y esta tiene 22: está incompleta.'
+                        source:
+                          pointer: /data/attributes/tracking_key
+                    meta:
+                      version: 1.422.0
+                      api_version: v1
+                      request_id: b83d61f4a7c0b83d61f4a7c0
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                clabe_receiver_mismatch:
+                  summary: La cuenta enviada no es del banco que muestra el comprobante
+                  x-translations:
+                    en:
+                      summary: The sent account is not at the bank shown on the receipt
+                  value:
+                    errors:
+                      - status: '422'
+                        code: preflight_failed
+                        detail: Hay datos por corregir.
+                      - status: '422'
+                        code: clabe_receiver_mismatch
+                        detail: La CLABE es de BANREGIO (40058), no de BBVA MEXICO (40012).
+                        source:
+                          pointer: /data/attributes/receiver_bank
+                    meta:
+                      version: 1.422.0
+                      api_version: v1
+                      request_id: 3b7d20c94e613b7d20c94e61
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
                 preflight_failed:
                   summary: Comprobante sin clave de rastreo ni referencia
                   x-translations:
@@ -4143,10 +4292,10 @@ paths:
                         format: ISO 8601
                       retry_after: 45
         '502':
-          description: Fallo al consultar Banxico (`banxico_error`) o al procesar el comprobante con OCR (`ocr_error`). Trae `meta.validation_id`.
+          description: Fallo al consultar Banxico (`banxico_error`) o al procesar el comprobante con OCR (`ocr_error`). `ocr_served_pending` indica una lectura ya respondida, pendiente de confirmación; no la reenvíes. Trae `meta.validation_id`.
           x-translations:
             en:
-              description: Failure querying Banxico (`banxico_error`) or processing the receipt with OCR (`ocr_error`). It carries `meta.validation_id`.
+              description: Failure querying Banxico (`banxico_error`) or processing the receipt with OCR (`ocr_error`). `ocr_served_pending` indicates an already answered reading pending confirmation; do not submit it again. It carries `meta.validation_id`.
               examples:
                 banxico_error:
                   value:
@@ -4156,6 +4305,10 @@ paths:
                   value:
                     errors:
                       - detail: OCR processing failed.
+                ocr_served_pending:
+                  value:
+                    errors:
+                      - detail: OCR responded, but the result has not yet been confirmed for this operation. Do not submit the same reading again.
           content:
             application/json:
               schema:
@@ -4189,6 +4342,21 @@ paths:
                       - status: '502'
                         code: ocr_error
                         detail: El procesamiento OCR falló.
+                    meta:
+                      version: 1.422.0
+                      api_version: v1
+                      request_id: c2a2b3c4d5e6f7a8b9c0d1e2
+                      datetime:
+                        timezone: UTC
+                        format: ISO 8601
+                      validation_id: f47ac10b-58cc-4372-a567-0e02b2c3d479
+                ocr_served_pending:
+                  summary: ocr_served_pending
+                  value:
+                    errors:
+                      - status: '502'
+                        code: ocr_served_pending
+                        detail: El OCR respondió, pero el resultado aún no se ha confirmado en esta operación. No vuelvas a enviar la misma lectura.
                     meta:
                       version: 1.422.0
                       api_version: v1
@@ -14154,6 +14322,7 @@ paths:
                           threshold: ok
                           quota_kind: cycle
                           renews: true
+                          payment_pending: false
                           billing_model: tiered
                           overage_enabled: false
                           included_validations: null
@@ -14199,6 +14368,7 @@ paths:
                           threshold: ok
                           quota_kind: cycle
                           renews: true
+                          payment_pending: false
                           billing_model: free
                           overage_enabled: false
                           included_validations: null
@@ -16787,7 +16957,7 @@ paths:
         el cuerpo de la respuesta recortado. Aquí no va `endpoint_url`: esa
         columna sólo va en `GET /v1/webhooks/deliveries`.
 
-        Sin registros, `total_pages` vale `0`. Las entregas se conservan 90 días.
+        Sin registros, `total_pages` vale `0`. Las entregas se conservan 6 meses.
       operationId: listWebhookDeliveries
       externalDocs:
         url: https://docs.veriko.mx/how-to/set-up-webhooks
@@ -16897,7 +17067,7 @@ paths:
             the cut response body. `endpoint_url` is not here: that column only
             appears on `GET /v1/webhooks/deliveries`.
 
-            With no records, `total_pages` is `0`. Deliveries are kept for 90 days.
+            With no records, `total_pages` is `0`. Deliveries are kept for 6 months.
       security:
         - ApiKeyAuth: []
   /webhooks/{id}/deliveries/export:
@@ -17268,7 +17438,7 @@ paths:
       description: |-
         Devuelve las entregas de todos los endpoints webhook de la organización
         activa, de la más reciente a la más antigua. Las entregas se conservan
-        90 días.
+        6 meses.
 
         Acepta búsqueda con `q` y filtros por endpoint, estado, evento,
         validación, código HTTP, fechas, intento y tiempo de respuesta. Un valor
@@ -17492,7 +17662,7 @@ paths:
           summary: List deliveries across all endpoints
           description: |-
             Returns the deliveries of every webhook endpoint in the active
-            organization, newest first. Deliveries are kept for 90 days.
+            organization, newest first. Deliveries are kept for 6 months.
 
             It takes a text search (`q`) and filters by endpoint, status, event,
             validation, HTTP code, dates, attempt and response time. An invalid
@@ -18124,6 +18294,7 @@ paths:
                         threshold: ok
                         quota_kind: cycle
                         renews: true
+                        payment_pending: false
                         billing_model: tiered
                         overage_enabled: false
                         included_validations: null
@@ -18156,6 +18327,7 @@ paths:
                         threshold: warn
                         quota_kind: cycle
                         renews: true
+                        payment_pending: false
                         billing_model: tiered
                         overage_enabled: false
                         included_validations: null
@@ -22772,6 +22944,7 @@ paths:
                         resets_at: '2026-05-01T00:00:00Z'
                         quota_kind: cycle
                         renews: true
+                        payment_pending: false
                       version: 1.418.0
                       api_version: v1
                       request_id: a1b2c3d4e5f66f5e4d3c2b1a
@@ -22833,6 +23006,7 @@ paths:
                         resets_at: '2026-05-01T00:00:00Z'
                         quota_kind: cycle
                         renews: true
+                        payment_pending: false
                       version: 1.418.0
                       api_version: v1
                       request_id: b2c3d4e5f6a77f6e5d4c3b2a
@@ -25866,7 +26040,7 @@ components:
             Cuentas entre las que está la receptora, en lugar de
             `beneficiary_account`; juntas responden `422` con
             `account_and_candidates_mutually_exclusive`. De 2 al máximo vigente
-            (3 por defecto, nunca más de 10; el exceso informa `meta.max`):
+            (5 por defecto, nunca más de 10; el exceso informa `meta.max`):
             CLABE, tarjeta o celular DiMo, sin repetidas.
 
             Cuesta una sola unidad de cuota; la ganadora va completa en
@@ -25882,7 +26056,7 @@ components:
                 Accounts among which the receiving one is, instead of
                 `beneficiary_account`; together they respond `422` with
                 `account_and_candidates_mutually_exclusive`. From 2 up to
-                the current maximum (3 by default, never over 10; an excess
+                the current maximum (5 by default, never over 10; an excess
                 reports `meta.max`): CLABE, card, or DiMo phone, no repeats.
 
                 It costs a single quota unit; the winner travels in full in
@@ -26257,6 +26431,154 @@ components:
           x-translations:
             en:
               description: 'Source attribution for the connection periods: the public page of Banco de México''s SPEI® connection monitor.'
+    PostingDeadline:
+      type: object
+      description: |-
+        Plazo legal de abono SPEI de la transferencia: hasta cuándo puede tardar
+        el reflejo en la cuenta beneficiaria según la clasificación por monto y
+        el tipo de receptor. Es un techo legal («a más tardar»), no una promesa:
+        el abono puede reflejarse antes y `deadline_at` no es la hora a la que
+        se abonará. Se calcula al asentar el veredicto y queda como foto: la
+        palanca del umbral o el valor UDI de mañana no reescriben lo declarado.
+        No cambia el veredicto del CEP ni el estado del pago: una operación
+        liquidada en el SPEI puede seguir sin reflejarse hasta este plazo.
+      x-translations:
+        en:
+          description: |-
+            Legal SPEI posting deadline for the transfer: how long the credit may
+            take to appear in the beneficiary account, by amount classification
+            and receiver type. It is a legal ceiling ("by"), not a promise: the
+            credit may appear earlier and `deadline_at` is not the time it will
+            post. It is computed when the verdict settles and kept as a snapshot:
+            tomorrow's threshold lever or UDI value does not rewrite what was
+            declared. It does not change the CEP verdict or the payment status:
+            a transfer settled in SPEI may still not show until this deadline.
+      required:
+        - low_value
+        - threshold_udis
+        - threshold_mxn
+        - udi_value
+        - udi_date
+        - receiver_code
+        - receiver_kind
+        - reference_at
+        - reference_source
+        - deadline_at
+        - basis
+      properties:
+        low_value:
+          type:
+            - boolean
+            - 'null'
+          description: '`true` cuando el monto no pasa el umbral de bajo valor (`threshold_mxn`); `false` cuando lo pasa. `null` cuando no se pudo clasificar: monto no confiable (`basis: amount_unknown`) o valor UDI no disponible (`basis: udi_unavailable`).'
+          example: true
+          x-translations:
+            en:
+              description: '`true` when the amount does not exceed the low-value threshold (`threshold_mxn`); `false` when it does. `null` when it could not be classified: unreliable amount (`basis: amount_unknown`) or UDI value unavailable (`basis: udi_unavailable`).'
+        threshold_udis:
+          type: number
+          description: Umbral de bajo valor en UDIS vigente al asentar el veredicto (palanca del panel; de fábrica 1,500). El monto se expresa contra este umbral, no contra una cifra en pesos fija.
+          example: 1500
+          x-translations:
+            en:
+              description: Low-value threshold in UDIs in effect when the verdict settled (panel lever; 1,500 by default). The amount is expressed against this threshold, not against a fixed peso figure.
+        threshold_mxn:
+          type:
+            - number
+            - 'null'
+          description: 'Equivalente en pesos del umbral: `threshold_udis` por el valor UDI del 1 de enero del año de la operación. `null` cuando ese valor UDI no está disponible.'
+          example: 13543.2
+          x-translations:
+            en:
+              description: 'Peso equivalent of the threshold: `threshold_udis` times the UDI value on January 1 of the operation year. `null` when that UDI value is unavailable.'
+        udi_value:
+          type:
+            - number
+            - 'null'
+          description: Valor de la UDI en pesos del 1 de enero del año de la operación, fijo todo el año para esta clasificación. `null` cuando no está disponible.
+          example: 9.028803
+          x-translations:
+            en:
+              description: UDI value in pesos on January 1 of the operation year, fixed all year for this classification. `null` when unavailable.
+        udi_date:
+          type:
+            - string
+            - 'null'
+          format: date
+          description: Fecha del valor UDI usado, el 1 de enero del año del pago. `null` cuando no está disponible.
+          example: '2027-01-01'
+          x-translations:
+            en:
+              description: Date of the UDI value used, January 1 of the payment year. `null` when unavailable.
+        receiver_code:
+          type:
+            - string
+            - 'null'
+          description: Código SPEI de la institución receptora con el que se clasificó. `null` cuando no se resolvió receptor.
+          example: '40012'
+          x-translations:
+            en:
+              description: SPEI code of the receiving institution used for the classification. `null` when no receiver was resolved.
+        receiver_kind:
+          type: string
+          enum:
+            - bank
+            - non_bank
+            - unknown
+          description: 'Tipo de receptor por prefijo del código — `bank`: banca múltiple (`40xxx`), con plazo de 5 segundos en bajo valor; `non_bank`: resto conocido (`90xxx`, `37xxx`), siempre con plazo grande; `unknown`: sin código o prefijo no reconocido, tratado con plazo grande.'
+          example: bank
+          x-translations:
+            en:
+              description: 'Receiver type by code prefix — `bank`: multiple banking (`40xxx`), with a 5-second deadline at low value; `non_bank`: other known receivers (`90xxx`, `37xxx`), always on the large deadline; `unknown`: no code or unrecognized prefix, treated on the large deadline.'
+        reference_at:
+          oneOf:
+            - $ref: '#/components/schemas/TimestampUTC'
+            - type: 'null'
+          description: Instante de referencia desde el que corre el plazo, en UTC. Sale de la jerarquía oficial (`reference_source`); nunca es la hora en que se pidió la validación. `null` sin hora confiable.
+          example: '2027-01-02T05:30:00Z'
+          x-translations:
+            en:
+              description: Reference instant the deadline runs from, in UTC. It comes from the official hierarchy (`reference_source`); it is never the time the validation was requested. `null` without a reliable time.
+        reference_source:
+          type:
+            - string
+            - 'null'
+          enum:
+            - banxico_processed
+            - banxico_received
+            - cep
+            - ocr
+            - null
+          description: 'De dónde salió `reference_at` — `banxico_processed`: hora oficial de procesamiento de Banxico; `banxico_received`: hora oficial de recepción de Banxico; `cep`: fecha de operación y hora del CEP; `ocr`: fecha y hora del comprobante con lectura confiable. `null` sin hora confiable.'
+          example: cep
+          x-translations:
+            en:
+              description: 'Where `reference_at` came from — `banxico_processed`: Banxico''s official processing time; `banxico_received`: Banxico''s official receipt time; `cep`: the CEP operation date and time; `ocr`: the receipt date and time with a reliable reading. `null` without a reliable time.'
+        deadline_at:
+          oneOf:
+            - $ref: '#/components/schemas/TimestampUTC'
+            - type: 'null'
+          description: 'Vencimiento del plazo de abono, en UTC: el reflejo puede llegar hasta este instante. Banco en bajo valor: 5 segundos desde `reference_at` a toda hora. Plazo grande: 30 segundos dentro del horario hábil (día hábil 06:00–18:00 hora del centro) y las 06:00 del siguiente día hábil fuera de él. `null` cuando no se declara plazo; `basis` dice por qué.'
+          example: '2027-01-04T12:00:00Z'
+          x-translations:
+            en:
+              description: 'Posting deadline expiry, in UTC: the credit may appear up to this instant. Bank at low value: 5 seconds from `reference_at` at any hour. Large deadline: 30 seconds inside business hours (business day 06:00–18:00 central time) and 06:00 on the next business day outside them. `null` when no deadline is declared; `basis` says why.'
+        basis:
+          type: string
+          enum:
+            - low_value_bank
+            - high_value_bank
+            - non_bank_receiver
+            - near_threshold
+            - amount_unknown
+            - udi_unavailable
+            - time_unknown
+            - calendar_uncovered
+          description: 'Qué regla produjo el resultado — `low_value_bank`: banco y bajo valor, plazo de 5 segundos; `high_value_bank`: banco y monto alto, plazo grande; `non_bank_receiver`: receptor no banco o desconocido, plazo grande sin importar el monto; `near_threshold`: monto a ±2 % del umbral, plazo grande por prudencia aunque clasifique bajo valor; `amount_unknown`: monto no confiable, sin clasificación ni plazo; `udi_unavailable`: sin valor UDI del 1 de enero y receptor banco, sin clasificación ni plazo; `time_unknown`: clasificación sí, sin hora confiable no hay plazo; `calendar_uncovered`: el calendario de días inhábiles no cubre el año, sin plazo.'
+          example: low_value_bank
+          x-translations:
+            en:
+              description: 'Which rule produced the result — `low_value_bank`: bank and low value, 5-second deadline; `high_value_bank`: bank and high amount, large deadline; `non_bank_receiver`: non-bank or unknown receiver, large deadline regardless of amount; `near_threshold`: amount within ±2% of the threshold, large deadline out of caution even if classified low value; `amount_unknown`: unreliable amount, no classification or deadline; `udi_unavailable`: no January 1 UDI value and a bank receiver, no classification or deadline; `time_unknown`: classified, but no reliable time means no deadline; `calendar_uncovered`: the non-business-day calendar does not cover the year, no deadline.'
     ValidationErrorCode:
       type: string
       description: |
@@ -27343,7 +27665,8 @@ components:
                     - created_at
                   description: |-
                     Validación previa de la misma organización que confirmó la misma
-                    clave de rastreo; sólo aparece cuando existe una `valid` o
+                    clave de rastreo, sea la del comprobante o la que confirma el
+                    CEP; sólo aparece cuando existe una `valid` o
                     `returned`. Permite no liberar dos pedidos por un solo pago, pero
                     no confirma que el importe o la cuenta coincidan.
 
@@ -27374,7 +27697,8 @@ components:
                     en:
                       description: |-
                         Earlier validation from the same organization that confirmed
-                        the same tracking key; it only appears when a `valid` or
+                        the same tracking key, whether from the receipt or
+                        confirmed by the CEP; it only appears when a `valid` or
                         `returned` one exists. It helps avoid releasing two orders
                         for one payment, but does not confirm that the amount or the
                         account match.
@@ -27471,6 +27795,10 @@ components:
                     validaciones `ocr` con `beneficiary_account` enviada. Prevalece
                     la enviada, que es la consultada; sólo trae los
                     últimos 4 dígitos de cada una. No cambia el veredicto.
+
+                    Entre una tarjeta y una CLABE sólo aparece si el comprobante
+                    muestra la cuenta completa y su banco, y éste no es el de la
+                    cuenta enviada.
                   properties:
                     sent_last4:
                       type: string
@@ -27497,6 +27825,27 @@ components:
                         The sent account prevails and is the one queried; it carries
                         only the last 4 digits of each. It does not change the
                         verdict.
+
+                        Between a card and a CLABE it only appears when the
+                        receipt shows the complete account and its bank, and that
+                        bank is not the one of the sent account.
+                sender_account_check:
+                  type: string
+                  enum:
+                    - mismatch
+                  description: |-
+                    Resultado de cotejar la cuenta de origen del comprobante con la
+                    del CEP. Sólo aparece en validaciones de comprobante, o en sus
+                    correcciones, `valid` o `returned` cuando no coincide
+                    (`mismatch`). No cambia el veredicto.
+                  example: mismatch
+                  x-translations:
+                    en:
+                      description: |-
+                        Result of comparing the sender account on the receipt with the
+                        one in the CEP. It only appears on receipt validations, or
+                        their corrections, that are `valid` or `returned` when it does
+                        not match (`mismatch`). It does not change the verdict.
                 truncated_fields:
                   type: array
                   description: |-
@@ -27505,8 +27854,9 @@ components:
                     nunca lleva los puntos: queda en `null` cuando el corte está en
                     medio o afecta a importe, fecha u hora.
 
-                    Una clave cortada no se consulta (`tracking_key_truncated` sin
-                    referencia) y una referencia cortada se descarta.
+                    Una clave cortada no se consulta: sin referencia, la validación
+                    termina en `failed` con `tracking_key_truncated` en
+                    `field_errors`. Una referencia cortada se descarta.
                   items:
                     type: object
                     required:
@@ -27569,8 +27919,9 @@ components:
                         the ellipsis: it is `null` when the cut is in the middle or
                         affects the amount, date, or time.
 
-                        A cut-off key is not queried (`tracking_key_truncated` with
-                        no reference) and a cut-off reference is discarded.
+                        A cut-off key is not queried: with no reference, the
+                        validation ends in `failed` with `tracking_key_truncated` in
+                        `field_errors`. A cut-off reference is discarded.
                 candidate_match:
                   type: object
                   required:
@@ -27674,6 +28025,40 @@ components:
                         `normalization_warnings`. It does not change the CEP
                         verdict. In the validation list only the text travels; the
                         structured attribute goes in the detail and in webhooks.
+                posting_deadline:
+                  $ref: '#/components/schemas/PostingDeadline'
+                  description: |-
+                    Plazo legal de abono SPEI de la transferencia, calculado al
+                    asentar el veredicto. Aditivo: sólo aparece cuando la
+                    validación ya asentó veredicto con el campo activo; en
+                    validaciones anteriores no aparece. Es un techo («a más
+                    tardar»), no la hora a la que se abonará, y no cambia el
+                    veredicto: una operación liquidada puede seguir sin
+                    reflejarse hasta `deadline_at`. En la lista de validaciones
+                    no viaja; va en el detalle y en los webhooks `validation.*`.
+                  example:
+                    low_value: true
+                    threshold_udis: 1500
+                    threshold_mxn: 13543.2
+                    udi_value: 9.028803
+                    udi_date: '2027-01-01'
+                    receiver_code: '40012'
+                    receiver_kind: bank
+                    reference_at: '2027-01-02T05:30:00Z'
+                    reference_source: cep
+                    deadline_at: '2027-01-02T05:30:05Z'
+                    basis: low_value_bank
+                  x-translations:
+                    en:
+                      description: |-
+                        Legal SPEI posting deadline for the transfer, computed when
+                        the verdict settled. Additive: it only appears once the
+                        validation has settled a verdict with the field active; it
+                        does not appear on earlier validations. It is a ceiling
+                        ("by"), not the time it will post, and it does not change
+                        the verdict: a settled transfer may still not show until
+                        `deadline_at`. It does not travel in the validation list;
+                        it goes in the detail and in `validation.*` webhooks.
                 is_masked:
                   type: boolean
                   description: '`true` cuando la cuenta beneficiaria llegó enmascarada en el comprobante. Se omite en cualquier otro caso.'
@@ -27702,10 +28087,10 @@ components:
                         - settled
                         - reversed
                         - checked_at
-                      description: Estado oficial del pago la última vez que se consultó. Sólo aparece cuando Banxico lo informó; su ausencia no indica que el pago esté liquidado.
+                      description: Estado oficial del pago la última vez que se consultó. Sólo aparece cuando Banxico lo informó; su ausencia no indica que el pago esté liquidado. En una validación `cep_unavailable`, `settled=true` indica que el pago está liquidado y sólo falta su comprobante.
                       x-translations:
                         en:
-                          description: Official payment status the last time it was queried. It only appears when Banxico reported it; its absence does not mean that the payment is settled.
+                          description: Official payment status the last time it was queried. It only appears when Banxico reported it; its absence does not mean that the payment is settled. In a `cep_unavailable` validation, `settled=true` means that the payment is settled and only its receipt is missing.
                       properties:
                         code:
                           type: string
@@ -27790,16 +28175,19 @@ components:
                             - dia_operacion
                             - future_date
                             - date_retry
+                            - reference_date
                           description: |-
                             Motivo del cambio de fecha — `clave_embedded_date`: Otra fecha en la clave de rastreo;
                             `cutoff_18h`: Cercanía al corte de las 18:00; `dia_operacion`: Fecha de operación en el comprobante;
-                            `future_date`: Siguiente día hábil en el comprobante; `date_retry`: Fecha no utilizable o sin pago.
+                            `future_date`: Siguiente día hábil en el comprobante; `date_retry`: Fecha no utilizable o sin pago;
+                            `reference_date`: Fecha escrita en la referencia numérica.
                           x-translations:
                             en:
                               description: |-
                                 Reason for the date change — `clave_embedded_date`: Another date in the tracking key;
                                 `cutoff_18h`: Close to the 18:00 cutoff; `dia_operacion`: Operation date on the receipt;
-                                `future_date`: Next business day on the receipt; `date_retry`: Date not usable or with no payment.
+                                `future_date`: Next business day on the receipt; `date_retry`: Date not usable or with no payment;
+                                `reference_date`: Date written in the numeric reference.
                           example: cutoff_18h
                     operationDate:
                       type: string
@@ -27944,9 +28332,9 @@ components:
                     Tras `not_found` puede señalar identidad, cuenta o importe sin
                     cambiar el veredicto ni acreditar el pago.
 
-                    `tracking_key_truncated` y `other_account_exists` no vienen del
-                    diagnóstico: con el primero no se consulta a Banxico ni se
-                    reintenta, y con el segundo no se indica la otra cuenta.
+                    `other_account_exists` no viene del diagnóstico ni indica la otra
+                    cuenta. `tracking_key_truncated` sólo aparece aquí en
+                    validaciones antiguas; hoy llega en `field_errors`.
                   x-translations:
                     en:
                       description: |-
@@ -27954,10 +28342,10 @@ components:
                         After `not_found` it can point to identity, account, or
                         amount without changing the verdict or proving payment.
 
-                        `tracking_key_truncated` and `other_account_exists` do not
-                        come from diagnosis: with the first, Banxico is not queried
-                        and there are no retries, and with the second, the other
-                        account is not disclosed.
+                        `other_account_exists` does not come from diagnosis and does
+                        not disclose the other account. `tracking_key_truncated` only
+                        appears here on old validations; it now arrives in
+                        `field_errors`.
                 field_errors:
                   type: array
                   description: |-
@@ -28349,7 +28737,7 @@ components:
             Cuentas entre las que está la receptora, en lugar de
             `beneficiary_account`; juntas responden `422` con
             `account_and_candidates_mutually_exclusive`. De 2 al máximo vigente
-            (3 por defecto, nunca más de 10; el exceso informa `meta.max`):
+            (5 por defecto, nunca más de 10; el exceso informa `meta.max`):
             CLABE, tarjeta o celular DiMo, sin repetidas.
 
             Tiene prioridad sobre la cuenta leída. Cuesta una sola unidad de cuota; la ganadora
@@ -28366,7 +28754,7 @@ components:
                 Accounts among which the receiving one is, instead of
                 `beneficiary_account`; together they respond `422` with
                 `account_and_candidates_mutually_exclusive`. From 2 up to
-                the current maximum (3 by default, never over 10; an excess
+                the current maximum (5 by default, never over 10; an excess
                 reports `meta.max`): CLABE, card, or DiMo phone, no repeats.
 
                 It takes priority over the account read. It costs a single quota unit; the winner
@@ -31723,6 +32111,7 @@ components:
                     - threshold
                     - quota_kind
                     - renews
+                    - payment_pending
                   properties:
                     percentage:
                       type: number
@@ -31761,6 +32150,13 @@ components:
                       x-translations:
                         en:
                           description: '`true` when the quota replenishes at the start of the next cycle; `false` when `quota_kind` is `trial`.'
+                    payment_pending:
+                      type: boolean
+                      description: '`true` cuando la suscripción tiene un cobro sin pagar (`past_due`): `limit` es `0` y validar responde `402 payment_pending` hasta que se pague.'
+                      example: false
+                      x-translations:
+                        en:
+                          description: '`true` when the subscription has an unpaid charge (`past_due`): `limit` is `0` and validating returns `402 payment_pending` until it is paid.'
             recent_requests:
               type: array
               maxItems: 15
@@ -32370,7 +32766,7 @@ components:
           description: |-
             Estado del ciclo de vida de la suscripción — `active`: Activa;
             `trialing`: En periodo de prueba; `past_due`: Con un cobro vencido y
-            acceso todavía habilitado.
+            sin cuota hasta el pago.
 
             `canceled`: Terminada; `unpaid`: Con cobros fallidos y sin acceso;
             `incomplete`: Primer pago pendiente; `incomplete_expired`: Primer pago
@@ -32380,8 +32776,8 @@ components:
             en:
               description: |-
                 Subscription lifecycle state — `active`: Active; `trialing`: In a
-                trial period; `past_due`: Payment overdue with access still
-                enabled.
+                trial period; `past_due`: Payment overdue with no quota until
+                paid.
 
                 `canceled`: Ended; `unpaid`: Failed payments with no access;
                 `incomplete`: First payment pending; `incomplete_expired`: First
@@ -33273,10 +33669,10 @@ components:
           description: 'Test-delivery result: receiver response, latency, or error.'
     WebhookDelivery:
       type: object
-      description: Recurso JSON:API de una entrega de webhook, con receptor, intento, respuesta y estado. Las entregas se conservan 90 días.
+      description: Recurso JSON:API de una entrega de webhook, con receptor, intento, respuesta y estado. Las entregas se conservan 6 meses.
       x-translations:
         en:
-          description: JSON:API resource for a webhook delivery, with receiver, attempt, response, and status. Deliveries are kept for 90 days.
+          description: JSON:API resource for a webhook delivery, with receiver, attempt, response, and status. Deliveries are kept for 6 months.
       allOf:
         - $ref: '#/components/schemas/JsonApiResourceBase'
         - type: object
@@ -33921,6 +34317,7 @@ components:
         - threshold
         - quota_kind
         - renews
+        - payment_pending
         - billing_model
         - overage_enabled
         - included_validations
@@ -34022,6 +34419,13 @@ components:
           x-translations:
             en:
               description: '`true` when the quota replenishes at the start of the next cycle; `false` when `quota_kind` is `trial`.'
+        payment_pending:
+          type: boolean
+          description: '`true` cuando la suscripción tiene un cobro sin pagar (`past_due`): `limit` es `0` y validar responde `402 payment_pending` hasta que se pague.'
+          example: false
+          x-translations:
+            en:
+              description: '`true` when the subscription has an unpaid charge (`past_due`): `limit` is `0` and validating returns `402 payment_pending` until it is paid.'
         billing_model:
           type: string
           enum:
@@ -35826,10 +36230,10 @@ components:
                         - active
                         - trialing
                         - past_due
-                      description: 'Estado de la suscripción activa — `active`: Activa; `trialing`: En periodo de prueba; `past_due`: Con un cobro vencido y acceso todavía habilitado.'
+                      description: 'Estado de la suscripción activa — `active`: Activa; `trialing`: En periodo de prueba; `past_due`: Con un cobro vencido y sin cuota hasta el pago.'
                       x-translations:
                         en:
-                          description: 'Active subscription state — `active`: Active; `trialing`: In a trial period; `past_due`: Payment overdue with access still enabled.'
+                          description: 'Active subscription state — `active`: Active; `trialing`: In a trial period; `past_due`: Payment overdue with no quota until paid.'
     BillingSubscriptionQuotaMeta:
       type: object
       description: Resumen de cuota del ciclo activo, en `meta.quota`.
@@ -35852,6 +36256,7 @@ components:
         - resets_at
         - quota_kind
         - renews
+        - payment_pending
       properties:
         plan_slug:
           type: string
@@ -35982,6 +36387,13 @@ components:
           x-translations:
             en:
               description: '`true` when the quota replenishes at the next cycle. `false` when `quota_kind=trial`.'
+        payment_pending:
+          type: boolean
+          description: '`true` cuando la suscripción tiene un cobro sin pagar (`past_due`): `limit` es `0` y validar responde `402 payment_pending` hasta que se pague.'
+          example: false
+          x-translations:
+            en:
+              description: '`true` when the subscription has an unpaid charge (`past_due`): `limit` is `0` and validating returns `402 payment_pending` until it is paid.'
     BillingSubscriptionResponse:
       type: object
       description: Suscripción activa y resumen de cuota de la cuenta.
@@ -36313,6 +36725,24 @@ components:
           x-translations:
             en:
               description: 'SPEI connection health of the transfer''s banks, the same as in the detail (`GET /v1/validations/{id}`). It only travels when Banxico did not find the payment (`not_found`) and there is a finding — at the time of the transfer, now, or both —; with no finding it is not sent, and its absence does not claim the banks are connected. It does not change the CEP verdict: it explains the `not_found` and helps decide whether waiting and retrying is worthwhile.'
+        posting_deadline:
+          $ref: '#/components/schemas/PostingDeadline'
+          description: 'Plazo legal de abono SPEI de la transferencia, el mismo del detalle (`GET /v1/validations/{id}`). Viaja en todos los eventos `validation.*` cuando la validación ya asentó veredicto con el campo activo; sin snapshot no se envía. Es un techo («a más tardar»), no la hora a la que se abonará: sirve para saber hasta cuándo esperar el reflejo antes de tratarlo como problema.'
+          example:
+            low_value: false
+            threshold_udis: 1500
+            threshold_mxn: 13543.2
+            udi_value: 9.028803
+            udi_date: '2027-01-01'
+            receiver_code: '40012'
+            receiver_kind: bank
+            reference_at: '2027-01-02T05:30:00Z'
+            reference_source: cep
+            deadline_at: '2027-01-04T12:00:00Z'
+            basis: high_value_bank
+          x-translations:
+            en:
+              description: 'Legal SPEI posting deadline for the transfer, the same as in the detail (`GET /v1/validations/{id}`). It travels in every `validation.*` event once the validation has settled a verdict with the field active; without a snapshot it is not sent. It is a ceiling ("by"), not the time it will post: it says how long to wait for the credit before treating it as a problem.'
         client_ref:
           type: string
           minLength: 1
@@ -36374,10 +36804,10 @@ components:
           required:
             - id
             - created_at
-          description: Validación anterior `valid` o `returned` de la misma organización con la misma clave de rastreo. Permite no liberar dos pedidos por un solo pago, pero no confirma que el importe o la cuenta coincidan. Sólo aparece cuando existe una.
+          description: Validación anterior `valid` o `returned` de la misma organización con la misma clave de rastreo, sea la del comprobante o la que confirma el CEP. Permite no liberar dos pedidos por un solo pago, pero no confirma que el importe o la cuenta coincidan. Sólo aparece cuando existe una.
           x-translations:
             en:
-              description: Earlier `valid` or `returned` validation from the same organization with the same tracking key. It helps avoid releasing two orders for one payment, but does not confirm that the amount or the account match. It only appears when one exists.
+              description: Earlier `valid` or `returned` validation from the same organization with the same tracking key, whether from the receipt or confirmed by the CEP. It helps avoid releasing two orders for one payment, but does not confirm that the amount or the account match. It only appears when one exists.
           properties:
             id:
               type: string
@@ -36396,6 +36826,15 @@ components:
               x-translations:
                 en:
                   description: Date and time the earlier validation was created, in ISO 8601 UTC. `null` when it was not recorded.
+        sender_account_check:
+          type: string
+          enum:
+            - mismatch
+          example: mismatch
+          description: Resultado de cotejar la cuenta de origen del comprobante con la del CEP. Sólo aparece en validaciones de comprobante, o en sus correcciones, `valid` o `returned` cuando no coincide (`mismatch`). No cambia el veredicto.
+          x-translations:
+            en:
+              description: Result of comparing the sender account on the receipt with the one in the CEP. It only appears on receipt validations, or their corrections, that are `valid` or `returned` when it does not match (`mismatch`). It does not change the verdict.
         corrected_from:
           type: object
           required:
@@ -38105,7 +38544,7 @@ components:
         `403`. La clave de otra persona de la organización responde `422`
         `idempotency_key_reused`.
 
-        No se guardan las respuestas `5xx`, `429`, `428`, `412`, `408`, `401` ni
+        No se guardan las respuestas `5xx`, `429`, `428`, `412`, `408`, `401`, `402` ni
         `403`: el reintento se ejecuta de verdad, así que tras un `412` o un `428`
         basta corregir `If-Match` y repetir con la misma clave. Las demás `4xx` de
         la operación (`400`, `404`, `409`, `422`, entre otras) sí se guardan y se
@@ -38131,7 +38570,7 @@ components:
             `401` or `403`. A key created by another person in the organization
             responds `422` `idempotency_key_reused`.
 
-            `5xx`, `429`, `428`, `412`, `408`, `401` and `403` responses are not
+            `5xx`, `429`, `428`, `412`, `408`, `401`, `402` and `403` responses are not
             stored: the retry is processed for real, so after a `412` or a `428` you
             can fix `If-Match` and retry with the same key. The other `4xx` responses
             from the operation (`400`, `404`, `409`, `422`, among others) are stored
